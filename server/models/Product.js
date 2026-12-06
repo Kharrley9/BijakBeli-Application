@@ -30,6 +30,11 @@ const productSchema = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
+    // Pork items: listed (owner's choice, 2026-11-26) but labelled "Non-halal" in the app.
+    nonHalal: {
+      type: Boolean,
+      default: false,
+    },
     // True when scripts/importPriceCatcher.js hid this item because no store
     // in our chains reported a price for it; the next import re-shows it once
     // prices appear. Items hidden for other reasons never get this flag.
@@ -68,6 +73,13 @@ const productSchema = new mongoose.Schema(
       license: String,
       sourceUrl: String,
     },
+    // When the photo shows the product type rather than this exact item (no free
+    // photo of the brand exists), the app prints this on it: brand + size/variant,
+    // e.g. { title: 'SAJI', sub: '5kg' }. Set by scripts/setProductLabels.js.
+    imageLabel: {
+      title: { type: String, default: undefined },
+      sub: { type: String, default: undefined },
+    },
     unit: {
       type: String,
       required: [true, 'Please add a unit'],
@@ -77,6 +89,32 @@ const productSchema = new mongoose.Schema(
       type: String,
       enum: ['active', 'inactive', 'discontinued'],
       default: 'active',
+    },
+    // ── Admin edits (in-app admin, /api/admin) ─────────────────────────
+    // 'admin' when an admin uploaded the photo: scripts/setProductImages.js then
+    // leaves `image` alone and keeps its own pick in autoImage/autoImageCredit,
+    // so "restore original photo" can bring it back.
+    imageSource: {
+      type: String,
+      enum: ['auto', 'admin'],
+      default: 'auto',
+    },
+    autoImage: String,
+    autoImageCredit: {
+      author: String,
+      license: String,
+      sourceUrl: String,
+    },
+    // Admin set the photo label by hand: scripts/setProductLabels.js keeps it.
+    labelByAdmin: {
+      type: Boolean,
+      default: false,
+    },
+    // Admin hid the item. The price import only re-shows items it hid itself
+    // (noPriceData), so this stays hidden until an admin shows it again.
+    hiddenByAdmin: {
+      type: Boolean,
+      default: false,
     },
   },
   {

@@ -16,7 +16,7 @@
     "android": {
       "package": "com.bijakbeli.app",
       "adaptiveIcon": {
-        "backgroundColor": "#16a34a",
+        "backgroundColor": "#FFFFFF",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -37,13 +37,27 @@
           "locationWhenInUsePermission": "BijakBeli uses your location to show how far each store is and find the nearest one."
         }
       ],
-      "expo-splash-screen",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "backgroundColor": "#FFFFFF",
+          "imageWidth": 220
+        }
+      ],
       [
         "expo-camera",
         {
           "cameraPermission": "BijakBeli uses the camera to scan QR labels on fresh items and show which store sells them cheapest.",
           "recordAudioAndroid": false,
           "barcodeScannerEnabled": true
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "BijakBeli lets admins pick a product photo from the gallery.",
+          "cameraPermission": "BijakBeli uses the camera to scan items and, for admins, to take product photos."
         }
       ]
     ]

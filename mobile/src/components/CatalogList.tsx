@@ -19,6 +19,7 @@ import SortChips from './SortChips';
 import EmptyState from './EmptyState';
 import RadiusChips, { useRadiusKm, widerRadius } from './RadiusChips';
 import { setPref } from '../utils/prefs';
+import { useT } from '../i18n';
 
 // Distance is not a filter here: the app-wide search radius (RadiusChips) already
 // limits which stores the server prices products from.
@@ -31,13 +32,17 @@ const EMPTY: Filters = { priceMax: null, inStockOnly: false };
 export default function CatalogList({
   baseParams,
   showFilters = true,
+  initialSort = 'price_asc',
 }: {
-  baseParams: { q?: string; categoryId?: string };
+  baseParams: { q?: string; categoryId?: string; group?: string };
   showFilters?: boolean;
+  /** 'daily' adds the daily-picks chip (the list then starts on it). */
+  initialSort?: string;
 }) {
   const navigation = useNavigation<any>();
+  const t = useT();
   const { origin, originParams } = useLocation();
-  const [sort, setSort] = useState<string>('price_asc');
+  const [sort, setSort] = useState<string>(initialSort);
   const [items, setItems] = useState<CatalogProduct[]>([]);
   const [loading, setLoading] = useState(true);
   const [filterOpen, setFilterOpen] = useState(false);
@@ -85,6 +90,7 @@ export default function CatalogList({
         <SortChips
           value={sort}
           onChange={setSort}
+          extraOptions={initialSort === 'daily' ? [{ value: 'daily', label: 'Daily picks' }] : []}
           onFilterPress={showFilters ? () => { setDraft(filters); setFilterOpen(true); } : undefined}
           filterCount={activeCount}
         />
@@ -101,8 +107,9 @@ export default function CatalogList({
           ListHeaderComponent={
             filtered.length ? (
               <Text style={styles.count}>
-                {filtered.length} {filtered.length === 1 ? 'item' : 'items'}
-                {origin ? ` within ${radiusKm} km` : ''}
+                {origin
+                  ? t(filtered.length === 1 ? '{n} item within {km} km' : '{n} items within {km} km', { n: filtered.length, km: radiusKm })
+                  : t(filtered.length === 1 ? '{n} item' : '{n} items', { n: filtered.length })}
               </Text>
             ) : null
           }
@@ -116,23 +123,23 @@ export default function CatalogList({
             origin && outsideRadius > 0 ? (
               <EmptyState
                 icon="storefront-outline"
-                title={`Not sold within ${radiusKm} km`}
-                body={`${outsideRadius} matching ${outsideRadius === 1 ? 'item is' : 'items are'} sold at stores farther away.`}
+                title={t('Not sold within {km} km', { km: radiusKm })}
+                body={t(outsideRadius === 1 ? '{n} matching item is sold at stores farther away.' : '{n} matching items are sold at stores farther away.', { n: outsideRadius })}
               >
                 {wider && (
                   <TouchableOpacity
                     style={[commonStyles.primaryButton, { marginTop: spacing.md, paddingHorizontal: spacing.xl }]}
                     onPress={() => setPref('radiusKm', wider)}
                   >
-                    <Text style={commonStyles.primaryButtonText}>Show stores within {wider} km</Text>
+                    <Text style={commonStyles.primaryButtonText}>{t('Show stores within {km} km', { km: wider })}</Text>
                   </TouchableOpacity>
                 )}
               </EmptyState>
             ) : (
               <EmptyState
                 icon="basket-outline"
-                title="Nothing here yet"
-                body="No products match. Try clearing filters or a different search."
+                title={t('Nothing here yet')}
+                body={t('No products match. Try clearing filters or a different search.')}
               />
             )
           }
@@ -143,13 +150,13 @@ export default function CatalogList({
         <View style={styles.sheetOverlay}>
           <View style={styles.sheet}>
             <View style={styles.sheetHead}>
-              <Text style={styles.sheetTitle}>Filters</Text>
+              <Text style={styles.sheetTitle}>{t('Filters')}</Text>
               <TouchableOpacity onPress={() => setFilterOpen(false)}>
                 <Ionicons name="close" size={22} color={colors.text} />
               </TouchableOpacity>
             </View>
 
-            <Text style={styles.fLabel}>Max price</Text>
+            <Text style={styles.fLabel}>{t('Max price')}</Text>
             <View style={styles.optRow}>
               {[null, 10, 25, 50, 100].map((v) => (
                 <TouchableOpacity
@@ -158,7 +165,7 @@ export default function CatalogList({
                   onPress={() => setDraft((d) => ({ ...d, priceMax: v }))}
                 >
                   <Text style={[styles.optText, draft.priceMax === v && styles.optTextActive]}>
-                    {v == null ? 'Any' : `RM${v}`}
+                    {v == null ? t('Any') : `RM${v}`}
                   </Text>
                 </TouchableOpacity>
               ))}
@@ -166,7 +173,7 @@ export default function CatalogList({
 
             <View style={styles.sheetActions}>
               <TouchableOpacity style={styles.reset} onPress={() => setDraft(EMPTY)}>
-                <Text style={styles.resetText}>Reset</Text>
+                <Text style={styles.resetText}>{t('Reset')}</Text>
               </TouchableOpacity>
               <TouchableOpacity
                 style={[commonStyles.primaryButton, { flex: 1 }]}
@@ -175,7 +182,7 @@ export default function CatalogList({
                   setFilterOpen(false);
                 }}
               >
-                <Text style={commonStyles.primaryButtonText}>Apply</Text>
+                <Text style={commonStyles.primaryButtonText}>{t('Apply')}</Text>
               </TouchableOpacity>
             </View>
           </View>

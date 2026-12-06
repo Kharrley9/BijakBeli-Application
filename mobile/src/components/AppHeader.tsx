@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useNavigation } from '@react-navigation/native';
 import { colors, fontSize, radius, spacing } from '../theme/theme';
+import { useT } from '../i18n';
 
 export default function AppHeader({
   title,
@@ -19,6 +20,7 @@ export default function AppHeader({
   rightIcon?: any;
 }) {
   const navigation = useNavigation<any>();
+  const t = useT();
   return (
     <SafeAreaView edges={['top']} style={styles.safe}>
       <View style={styles.row}>
@@ -28,7 +30,7 @@ export default function AppHeader({
             style={styles.iconBtn}
             hitSlop={8}
             accessibilityRole="button"
-            accessibilityLabel="Back"
+            accessibilityLabel={t('Back')}
           >
             <Ionicons name="chevron-back" size={22} color={colors.text} />
           </TouchableOpacity>

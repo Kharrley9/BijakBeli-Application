@@ -13,23 +13,23 @@
  *  5. Generates realistic per-store prices for the fresh products, plus a few promotions.
  *
  * Usage:
- *   node server/scripts/migrateFreshOnly.js --dry-run   (report only, no writes)
- *   node server/scripts/migrateFreshOnly.js             (backup + apply)
+ *   node server/scripts/setup/migrateFreshOnly.js --dry-run   (report only, no writes)
+ *   node server/scripts/setup/migrateFreshOnly.js             (backup + apply)
  */
 'use strict';
 
 const path = require('path');
 const fs = require('fs');
-require('dotenv').config({ path: path.join(__dirname, '../.env') });
+require('dotenv').config({ path: path.join(__dirname, '../../.env') });
 
 const mongoose = require('mongoose');
-const Category = require('../models/Category');
-const Product = require('../models/Product');
-const Price = require('../models/Price');
-const Promotion = require('../models/Promotion');
-const Store = require('../models/Store');
-const User = require('../models/User');
-const CrowdsourcedPrice = require('../models/CrowdsourcedPrice');
+const Category = require('../../models/Category');
+const Product = require('../../models/Product');
+const Price = require('../../models/Price');
+const Promotion = require('../../models/Promotion');
+const Store = require('../../models/Store');
+const User = require('../../models/User');
+const CrowdsourcedPrice = require('../../models/CrowdsourcedPrice');
 
 const DRY_RUN = process.argv.includes('--dry-run');
 const FRESH_GROUP = 'BARANGAN SEGAR';
@@ -136,7 +136,7 @@ const fixName = (s) => s.replace(/b\t%/g, '≥').replace(/b\t\$/g, '≤');
 
 async function backup() {
   const stamp = new Date().toISOString().replace(/[:.]/g, '-');
-  const dir = path.join(__dirname, '..', 'backups', `before-fresh-only-${stamp}`);
+  const dir = path.join(__dirname, '..', '..', 'backups', `before-fresh-only-${stamp}`);
   fs.mkdirSync(dir, { recursive: true });
   for (const [name, Model] of [['products', Product], ['prices', Price], ['categories', Category], ['promotions', Promotion]]) {
     const docs = await Model.find().lean();

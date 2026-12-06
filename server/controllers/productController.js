@@ -33,9 +33,9 @@ exports.getProduct = async (req, res, next) => {
 // GET /api/products — catalogue list with cheapest price / cheapest & nearest store
 exports.getAllProducts = async (req, res, next) => {
   try {
-    const { page, limit, sort, q, categoryId, brandId } = req.query;
+    const { page, limit, sort, q, categoryId, brandId, group } = req.query;
     const result = await catalogService.listProducts(
-      { categoryId, brandId, q },
+      { categoryId, brandId, q, group },
       { page, limit, sort },
       originFrom(req.query),
       parseRadiusKm(req.query.radiusKm)

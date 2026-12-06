@@ -3,6 +3,7 @@ import { ScrollView, Text, TouchableOpacity, StyleSheet, View } from 'react-nati
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { colors, fontSize, radius, spacing } from '../theme/theme';
 import { getPrefs, onPrefsChange, RADIUS_OPTIONS, setPref } from '../utils/prefs';
+import { useT } from '../i18n';
 
 /** The buyer's search radius (km), kept in sync when it changes anywhere in the app. */
 export function useRadiusKm(): number {
@@ -35,20 +36,20 @@ export function OutsideRadiusNotice({
   const reachable = nearestBeyond?.distanceKm != null && nearestBeyond.distanceKm <= RADIUS_OPTIONS[RADIUS_OPTIONS.length - 1];
   const target = reachable ? radiusCovering(nearestBeyond!.distanceKm!) : widerRadius(radiusKm);
   const where = nearestBeyond ? [nearestBeyond.mallName, nearestBeyond.city].filter(Boolean).join(', ') : '';
+  const t = useT();
   return (
     <View style={styles.notice}>
       <Ionicons name="information-circle" size={20} color={colors.info} />
       <View style={{ flex: 1 }}>
-        <Text style={styles.noticeTitle}>No store within {radiusKm} km sells this</Text>
+        <Text style={styles.noticeTitle}>{t('No store within {km} km sells this', { km: radiusKm })}</Text>
         {nearestBeyond && nearestBeyond.distanceKm != null && (
           <Text style={styles.noticeBody}>
-            Closest: {nearestBeyond.storeName}
-            {where ? ` (${where})` : ''}, {nearestBeyond.distanceKm} km away
+            {t('Closest: {store}{where}, {km} km away', { store: nearestBeyond.storeName, where: where ? ` (${where})` : '', km: nearestBeyond.distanceKm })}
           </Text>
         )}
         {target != null && target > radiusKm && (
           <TouchableOpacity onPress={() => setPref('radiusKm', target)} style={styles.noticeBtn}>
-            <Text style={styles.noticeBtnText}>Show stores within {target} km</Text>
+            <Text style={styles.noticeBtnText}>{t('Show stores within {km} km', { km: target })}</Text>
           </TouchableOpacity>
         )}
       </View>
@@ -59,10 +60,11 @@ export function OutsideRadiusNotice({
 /** "Within: 5 km · 10 km · 20 km …" row; picking one saves it for the whole app. */
 export default function RadiusChips({ style }: { style?: any }) {
   const km = useRadiusKm();
+  const t = useT();
   return (
     <View style={[styles.wrap, style]}>
       <Ionicons name="navigate-circle-outline" size={17} color={colors.primary} />
-      <Text style={styles.label}>Within</Text>
+      <Text style={styles.label}>{t('Within')}</Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
         {RADIUS_OPTIONS.map((r) => {
           const active = r === km;

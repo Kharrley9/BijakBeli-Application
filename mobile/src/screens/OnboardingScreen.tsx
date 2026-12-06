@@ -6,17 +6,20 @@ import {
   Dimensions,
   TouchableOpacity,
   StyleSheet,
+  Image,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { colors, commonStyles, fontSize, radius, spacing } from '../theme/theme';
 import { ONBOARDING_SLIDES } from '../constants';
 import { useUiFlags } from '../context/UiFlagsContext';
+import { useT } from '../i18n';
 
 const { width } = Dimensions.get('window');
 
 export default function OnboardingScreen() {
   const { completeOnboarding } = useUiFlags();
+  const t = useT();
   const [index, setIndex] = useState(0);
   // Slides take the list height so their content can be centred vertically
   const [listH, setListH] = useState(0);
@@ -33,11 +36,13 @@ export default function OnboardingScreen() {
   return (
     <SafeAreaView style={styles.safe}>
       <View style={styles.brandRow}>
-        <Ionicons name="pricetags" size={22} color={colors.primary} />
-        <Text style={styles.brand}>BijakBeli</Text>
+        <Image source={require('../../assets/logo-mark.png')} style={styles.brandMark} resizeMode="contain" />
+        <Text style={styles.brand}>
+          Bijak<Text style={styles.brandLime}>Beli</Text>
+        </Text>
         {!last && (
           <TouchableOpacity onPress={finish} style={styles.skip}>
-            <Text style={styles.skipText}>Skip</Text>
+            <Text style={styles.skipText}>{t('Skip')}</Text>
           </TouchableOpacity>
         )}
       </View>
@@ -61,8 +66,8 @@ export default function OnboardingScreen() {
                 <Ionicons name={item.icon as any} size={60} color={colors.white} />
               </View>
             </View>
-            <Text style={styles.title}>{item.title}</Text>
-            <Text style={styles.body}>{item.body}</Text>
+            <Text style={styles.title}>{t(item.title)}</Text>
+            <Text style={styles.body}>{t(item.body)}</Text>
           </View>
         )}
       />
@@ -76,7 +81,7 @@ export default function OnboardingScreen() {
       <View style={styles.footer}>
         <TouchableOpacity style={commonStyles.primaryButton} onPress={next}>
           <Text style={commonStyles.primaryButtonText}>
-            {last ? 'Get Started' : 'Next'}
+            {last ? t('Get Started') : t('Next')}
           </Text>
           <Ionicons name="arrow-forward" size={18} color={colors.white} />
         </TouchableOpacity>
@@ -94,7 +99,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.md,
   },
-  brand: { fontSize: fontSize.lg, fontWeight: '800', color: colors.primary, flex: 1 },
+  brand: { fontSize: fontSize.lg, fontWeight: '800', color: '#035217', flex: 1 },
+  brandLime: { color: '#60B305' },
+  brandMark: { width: 26, height: 28 },
   skip: { padding: spacing.sm },
   skipText: { color: colors.textSecondary, fontWeight: '600' },
   slide: { alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.xl },

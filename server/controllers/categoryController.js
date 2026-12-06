@@ -7,10 +7,11 @@ exports.create = async (req, res, next) => {
   } catch (error) { next(error); }
 };
 
-// GET /api/categories — all grocery product categories, ordered.
+// GET /api/categories — categories in app order, each with `productCount` (visible
+// items). Only categories with at least one visible item, unless ?all=1.
 exports.getAll = async (req, res, next) => {
   try {
-    const categories = await categoryService.getAll();
+    const categories = await categoryService.getAllWithCounts({ includeEmpty: req.query.all === '1' });
     res.status(200).json({ success: true, data: categories });
   } catch (error) { next(error); }
 };

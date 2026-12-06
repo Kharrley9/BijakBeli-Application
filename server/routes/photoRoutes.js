@@ -17,7 +17,24 @@ const logger = require('../utils/logger');
  */
 const router = express.Router();
 
-const ALLOWED = /^https:\/\/(upload|thumb)\.wikimedia\.org\/wikipedia\/commons\//;
+const Photo = require('../models/Photo');
+
+// GET /api/photos/u/:id: a product photo an admin uploaded (stored in MongoDB)
+router.get('/u/:id', async (req, res, next) => {
+  try {
+    if (!/^[a-f0-9]{24}$/.test(req.params.id)) return res.status(404).end();
+    const photo = await Photo.findById(req.params.id).select('data contentType').lean();
+    if (!photo) return res.status(404).json({ success: false, message: 'Photo not found' });
+    res.set('Content-Type', photo.contentType || 'image/jpeg');
+    // A replaced photo gets a new id, so each URL never changes
+    res.set('Cache-Control', 'public, max-age=31536000, immutable');
+    res.send(Buffer.from(photo.data.buffer || photo.data));
+  } catch (error) {
+    next(error);
+  }
+});
+
+const ALLOWED =/^https:\/\/(upload|thumb)\.wikimedia\.org\/wikipedia\/commons\//;
 const USER_AGENT = 'BijakBeli/1.0 (PSM student project; grocery price comparison app)';
 const CACHE_DIR = path.join(__dirname, '..', 'cache', 'photos');
 const MAX_BYTES = 5 * 1024 * 1024;

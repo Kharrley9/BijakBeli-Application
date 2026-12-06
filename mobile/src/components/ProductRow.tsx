@@ -6,7 +6,12 @@ import { CatalogProduct } from '../types';
 import DistanceBadge from './DistanceBadge';
 import BrandAvatar from './BrandAvatar';
 import { imageSource } from '../utils/imageSource';
-import { prettyName, storeCountLabel } from '../utils/format';
+import { prettyName, prettyUnit, storeCountLabel } from '../utils/format';
+import NonHalalBadge from './NonHalalBadge';
+import AddToCartButton from './AddToCartButton';
+import ProductImage from './ProductImage';
+import { useT } from '../i18n';
+import SavingBadge, { MIN_SAVING_PCT } from './SavingBadge';
 
 export default function ProductRow({
   product,
@@ -16,6 +21,7 @@ export default function ProductRow({
   onPress: () => void;
 }) {
   const cheapest = product.cheapestStore;
+  const t = useT();
   const nearest = product.nearestStore;
   const brand =
     typeof product.brandId === 'object' && product.brandId
@@ -24,22 +30,17 @@ export default function ProductRow({
 
   return (
     <TouchableOpacity style={styles.card} activeOpacity={0.75} onPress={onPress}>
-      <View style={styles.thumb}>
-        {product.image ? (
-          <Image source={imageSource(product.image)} style={styles.img} />
-        ) : (
-          <Ionicons name="leaf-outline" size={26} color={colors.primary} />
-        )}
-      </View>
+      <ProductImage uri={product.image} label={product.imageLabel} width={68} height={68} radius={radius.md} icon="leaf-outline" />
 
       <View style={styles.mid}>
         <Text style={styles.name} numberOfLines={2}>
           {prettyName(product.productName)}
         </Text>
+        {product.nonHalal && <NonHalalBadge small style={{ marginTop: 3 }} />}
         <View style={styles.subRow}>
           {brand && <BrandAvatar brandName={brand} size={16} style={{ marginRight: spacing.xs }} />}
           <Text style={styles.sub} numberOfLines={1}>
-            {[brand, product.unit, storeCountLabel(product)]
+            {[brand, prettyUnit(product.unit), storeCountLabel(product)]
               .filter(Boolean)
               .join(' · ')}
           </Text>
@@ -48,10 +49,11 @@ export default function ProductRow({
           <View style={styles.storeRow}>
             <Ionicons name="trophy" size={11} color={colors.accent} />
             <Text style={styles.store} numberOfLines={1}>
-              Cheapest at {cheapest.storeName}
+              {t('Cheapest at {store}', { store: cheapest.storeName })}
             </Text>
           </View>
         )}
+        <SavingBadge pct={product.savingPct} style={{ marginTop: 3 }} />
         {nearest?.distanceKm != null && (
           <DistanceBadge
             distanceKm={nearest.distanceKm}
@@ -63,13 +65,14 @@ export default function ProductRow({
       </View>
 
       <View style={styles.right}>
-        <Text style={styles.priceLabel}>from</Text>
+        <Text style={styles.priceLabel}>{t('from')}</Text>
         <Text style={styles.price}>
           {product.lowestPrice != null ? `RM${product.lowestPrice.toFixed(2)}` : '—'}
         </Text>
-        <View style={styles.go}>
-          <Ionicons name="chevron-forward" size={14} color={colors.primary} />
-        </View>
+        {(product.savingPct ?? 0) >= MIN_SAVING_PCT && product.usualPrice != null && (
+          <Text style={styles.usual}>RM{product.usualPrice.toFixed(2)}</Text>
+        )}
+        <AddToCartButton product={product} style={{ marginTop: 6 }} />
       </View>
     </TouchableOpacity>
   );
@@ -105,13 +108,6 @@ const styles = StyleSheet.create({
   right: { alignItems: 'flex-end', minWidth: 72 },
   priceLabel: { fontSize: 10, color: colors.textMuted, fontWeight: '600' },
   price: { fontSize: fontSize.md + 1, fontWeight: '900', color: colors.primary },
-  go: {
-    marginTop: 6,
-    width: 24,
-    height: 24,
-    borderRadius: radius.full,
-    backgroundColor: colors.primaryLight,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  // the usual (median) price, struck through under a daily-picks price
+  usual: { fontSize: fontSize.xs, color: colors.textMuted, textDecorationLine: 'line-through' },
 });

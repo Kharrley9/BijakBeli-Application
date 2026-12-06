@@ -8,6 +8,7 @@ import { useAuth } from '../context/AuthContext';
 import { getPrefs, setPref, Vehicle } from '../utils/prefs';
 import RadiusChips from '../components/RadiusChips';
 import { useLanguage } from '../context/LanguageContext';
+import { useT } from '../i18n';
 
 export default function SettingsScreen() {
   const { signOut } = useAuth();
@@ -15,6 +16,7 @@ export default function SettingsScreen() {
   const [distanceUnit, setDistanceUnit] = useState(initial.distanceUnit);
   const [vehicle, setVehicle] = useState(initial.vehicle);
   const { lang, setLang } = useLanguage();
+  const t = useT();
 
   const changeUnit = (v: 'km' | 'mi') => {
     setDistanceUnit(v);
@@ -27,54 +29,53 @@ export default function SettingsScreen() {
   };
 
   const logout = () =>
-    Alert.alert('Log out', 'Are you sure?', [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Log out', style: 'destructive', onPress: signOut },
+    Alert.alert(t('Log out'), t('Are you sure?'), [
+      { text: t('Cancel'), style: 'cancel' },
+      { text: t('Log out'), style: 'destructive', onPress: signOut },
     ]);
 
   return (
     <View style={styles.safe}>
-      <AppHeader title="Settings" />
+      <AppHeader title={t('Settings')} />
       <ScrollView contentContainerStyle={styles.scroll}>
-        <GroupTitle icon="navigate" text="Distance" />
+        <GroupTitle icon="navigate" text={t('Distance')} />
         <View style={styles.card}>
           <ChipSelect
-            label="Show distances in"
+            label={t('Show distances in')}
             options={[
-              { value: 'km', label: 'Kilometres' },
-              { value: 'mi', label: 'Miles' },
+              { value: 'km', label: t('Kilometres') },
+              { value: 'mi', label: t('Miles') },
             ]}
             value={distanceUnit}
             onChange={changeUnit}
           />
-          <Text style={styles.fieldLabel}>Search for stores</Text>
+          <Text style={styles.fieldLabel}>{t('Search for stores')}</Text>
           <RadiusChips />
           <Text style={[styles.note, { marginTop: spacing.sm }]}>
-            Only stores this close to you are listed and compared. Also on the Nearby tab.
+            {t('Only stores this close to you are listed and compared. Also on the Nearby tab.')}
           </Text>
         </View>
 
-        <GroupTitle icon="car-sport" text="Travel cost" />
+        <GroupTitle icon="car-sport" text={t('Travel cost')} />
         <View style={styles.card}>
           <ChipSelect
-            label="I usually travel by"
+            label={t('I usually travel by')}
             options={[
-              { value: 'car', label: 'Car' },
-              { value: 'motorcycle', label: 'Motorcycle' },
+              { value: 'car', label: t('Car') },
+              { value: 'motorcycle', label: t('Motorcycle') },
             ]}
             value={vehicle}
             onChange={changeVehicle}
           />
           <Text style={styles.note}>
-            Used to estimate round-trip petrol (RON95) to each store, so stores can be
-            ranked by item price plus fuel.
+            {t('Used to estimate round-trip petrol (RON95) to each store, so stores can be ranked by item price plus fuel.')}
           </Text>
         </View>
 
-        <GroupTitle icon="language" text="Language" />
+        <GroupTitle icon="language" text={t('Language')} />
         <View style={styles.card}>
           <ChipSelect
-            label="Category names"
+            label={t('App language')}
             options={[
               { value: 'ms', label: 'Bahasa Melayu' },
               { value: 'en', label: 'English' },
@@ -86,7 +87,7 @@ export default function SettingsScreen() {
 
         <TouchableOpacity style={styles.logout} onPress={logout}>
           <Ionicons name="log-out-outline" size={20} color={colors.discount} />
-          <Text style={styles.logoutText}>Log Out</Text>
+          <Text style={styles.logoutText}>{t('Log Out')}</Text>
         </TouchableOpacity>
 
         <Text style={styles.version}>BijakBeli · v1.0.0</Text>

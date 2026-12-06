@@ -8,6 +8,7 @@ import { CameraView, useCameraPermissions, type BarcodeScanningResult } from 'ex
 import { colors, fontSize, radius, spacing } from '../theme/theme';
 import { productService } from '../services/dataService';
 import { prettyName } from '../utils/format';
+import { useT } from '../i18n';
 
 // QR for BijakBeli labels; the 1D types are what store shelves and scale labels use.
 const BARCODE_TYPES = ['qr', 'ean13', 'ean8', 'upc_a', 'upc_e', 'code128', 'code39', 'itf14'] as const;
@@ -50,6 +51,7 @@ export default function ScanScreen({ navigation }: any) {
   const [error, setError] = useState<string | null>(null);
   const [pictureSize, setPictureSize] = useState<string | undefined>();
   const [quota, setQuota] = useState<Quota | null>(null);
+  const t = useT();
   const [result, setResult] = useState<{ seen: string; matches: Match[] } | null>(null);
   // The camera reports the same barcode many times a second; handle only the first.
   const locked = useRef(false);
@@ -103,7 +105,7 @@ export default function ScanScreen({ navigation }: any) {
           linkedBarcode: res.source === 'link' ? { code: data, kind: res.barcode?.kind } : undefined,
         });
       } catch (e: any) {
-        setError(e?.message || 'Could not read this code');
+        setError(e?.message || t('Could not read this code'));
         setBusy(false);
       }
     },
@@ -118,13 +120,13 @@ export default function ScanScreen({ navigation }: any) {
     setResult(null);
     try {
       const pic = await camera.current.takePictureAsync({ quality: 0.6, base64: true });
-      if (!pic?.base64) throw new Error('Could not take the photo. Please try again.');
+      if (!pic?.base64) throw new Error(t('Could not take the photo. Please try again.'));
       const res: any = await productService.recognizePhoto(pic.base64);
       const data = res?.data;
       if (data?.quota) setQuota(data.quota);
       setResult({ seen: data?.seen || '', matches: data?.matches || [] });
     } catch (e: any) {
-      setError(e?.message || 'Photo scan failed. Please try again.');
+      setError(e?.message || t('Photo scan failed. Please try again.'));
       loadQuota();
     } finally {
       setBusy(false);
@@ -152,19 +154,18 @@ export default function ScanScreen({ navigation }: any) {
     return (
       <SafeAreaView style={styles.permission}>
         <Ionicons name="camera-outline" size={56} color={colors.primary} />
-        <Text style={styles.permTitle}>Camera access needed</Text>
+        <Text style={styles.permTitle}>{t('Camera access needed')}</Text>
         <Text style={styles.permText}>
-          BijakBeli uses the camera only to recognise fresh items (or their barcode) and show which store sells
-          them cheapest.
+          {t('BijakBeli uses the camera only to recognise items (or their barcode) and show which store sells them cheapest.')}
         </Text>
         <TouchableOpacity
           style={styles.permBtn}
           onPress={() => (permission.canAskAgain ? requestPermission() : Linking.openSettings())}
         >
-          <Text style={styles.permBtnText}>{permission.canAskAgain ? 'Allow camera' : 'Open settings'}</Text>
+          <Text style={styles.permBtnText}>{permission.canAskAgain ? t('Allow camera') : t('Open settings')}</Text>
         </TouchableOpacity>
         <TouchableOpacity onPress={() => navigation.goBack()} style={{ marginTop: spacing.md }}>
-          <Text style={styles.permCancel}>Not now</Text>
+          <Text style={styles.permCancel}>{t('Not now')}</Text>
         </TouchableOpacity>
       </SafeAreaView>
     );
@@ -195,8 +196,8 @@ export default function ScanScreen({ navigation }: any) {
             <Ionicons name="close" size={26} color={colors.white} />
           </TouchableOpacity>
           <View style={styles.modeSwitch}>
-            <ModeTab label="Photo (AI)" icon="sparkles-outline" active={mode === 'photo'} onPress={() => switchMode('photo')} />
-            <ModeTab label="Barcode" icon="barcode-outline" active={mode === 'barcode'} onPress={() => switchMode('barcode')} />
+            <ModeTab label={t('Photo (AI)')} icon="sparkles-outline" active={mode === 'photo'} onPress={() => switchMode('photo')} />
+            <ModeTab label={t('Barcode')} icon="barcode-outline" active={mode === 'barcode'} onPress={() => switchMode('barcode')} />
           </View>
           <TouchableOpacity style={styles.iconBtn} onPress={() => setTorch((t) => !t)} hitSlop={10}>
             <Ionicons name={torch ? 'flash' : 'flash-outline'} size={22} color={colors.white} />
@@ -235,31 +236,31 @@ export default function ScanScreen({ navigation }: any) {
             <>
               <Text style={styles.hint}>
                 {busy
-                  ? 'Recognising the item…'
+                  ? t('Recognising the item…')
                   : photoBlocked && quota && !quota.configured
-                    ? 'Photo scan is not set up on the server yet. Use Barcode, or search.'
+                    ? t('Photo scan is not set up on the server yet. Use Barcode, or search.')
                     : photoBlocked
-                      ? `Today's free AI scans are used up. They reset at ${quota?.resetsAtMalaysia}.`
-                      : 'Fill the frame with one fresh item (e.g. tomatoes, a fish, a tray of chicken), then tap the button'}
+                      ? t("Today's free AI scans are used up. They reset at {time}.", { time: quota?.resetsAtMalaysia })
+                      : t('Fill the frame with one item (e.g. tomatoes, a fish, a pack of rice), then tap the button')}
               </Text>
               <TouchableOpacity
                 style={[styles.shutter, (busy || photoBlocked) && styles.shutterOff]}
                 onPress={takePhoto}
                 disabled={busy || photoBlocked}
-                accessibilityLabel="Take photo"
+                accessibilityLabel={t('Take photo')}
               >
                 <View style={styles.shutterInner} />
               </TouchableOpacity>
               {!!quota?.configured && (
                 <Text style={styles.quota}>
-                  Free AI scans left today: {quota.remainingToday}/{quota.perDay} · resets {quota.resetsAtMalaysia}
+                  {t('Free AI scans left today: {left}/{max} · resets {time}', { left: quota.remainingToday, max: quota.perDay, time: quota.resetsAtMalaysia })}
                 </Text>
               )}
-              <Text style={styles.privacy}>Photos are sent to Google Gemini to identify the item.</Text>
+              <Text style={styles.privacy}>{t('Photos are sent to Google Gemini to identify the item.')}</Text>
             </>
           ) : (
             <Text style={styles.hint}>
-              {busy ? 'Finding the cheapest store…' : 'Point at the barcode (or BijakBeli QR) on a fresh item'}
+              {busy ? t('Finding the cheapest store…') : t('Point at the barcode (or BijakBeli QR) on an item')}
             </Text>
           )}
         </View>
@@ -288,12 +289,13 @@ function ResultSheet({
   onRetake: () => void;
   onSearch: () => void;
 }) {
+  const t = useT();
   return (
     <View style={styles.sheet}>
       {result.matches.length ? (
         <>
-          <Text style={styles.sheetTitle}>Which one is it?</Text>
-          {!!result.seen && <Text style={styles.sheetSeen}>Seen: {result.seen}</Text>}
+          <Text style={styles.sheetTitle}>{t('Which one is it?')}</Text>
+          {!!result.seen && <Text style={styles.sheetSeen}>{t('Seen: {what}', { what: result.seen })}</Text>}
           <ScrollView style={{ maxHeight: 260 }}>
             {result.matches.map((m, i) => (
               <TouchableOpacity key={m.product._id} style={[styles.match, i === 0 && styles.matchTop]} onPress={() => onPick(m)}>
@@ -309,20 +311,20 @@ function ResultSheet({
         </>
       ) : (
         <>
-          <Text style={styles.sheetTitle}>No matching item found</Text>
+          <Text style={styles.sheetTitle}>{t('No matching item found')}</Text>
           <Text style={styles.sheetSeen}>
-            {result.seen ? `Seen: ${result.seen}. ` : ''}It may not be one of the fresh items we have prices for.
+            {result.seen ? `${t('Seen: {what}', { what: result.seen })}. ` : ''}{t('It may not be one of the items we have prices for.')}
           </Text>
         </>
       )}
       <View style={styles.sheetActions}>
         <TouchableOpacity style={styles.sheetBtn} onPress={onRetake}>
           <Ionicons name="camera-outline" size={16} color={colors.primaryDark} />
-          <Text style={styles.sheetBtnText}>Retake</Text>
+          <Text style={styles.sheetBtnText}>{t('Retake')}</Text>
         </TouchableOpacity>
         <TouchableOpacity style={styles.sheetBtn} onPress={onSearch}>
           <Ionicons name="search-outline" size={16} color={colors.primaryDark} />
-          <Text style={styles.sheetBtnText}>Search instead</Text>
+          <Text style={styles.sheetBtnText}>{t('Search instead')}</Text>
         </TouchableOpacity>
       </View>
     </View>

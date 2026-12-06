@@ -15,12 +15,14 @@ import { useAuth } from '../context/AuthContext';
 import { useLocation } from '../context/LocationContext';
 import { authService } from '../services/authService';
 import { locationService, pointToLatLng } from '../services/locationService';
+import { useT } from '../i18n';
 
 // Default view: Batu Pahat, Johor
 const FALLBACK = { lat: 1.8548, lng: 102.9358 };
 
 export default function BusinessLocationScreen({ navigation }: any) {
   const { user, refreshUser } = useAuth();
+  const t = useT();
   const { setOriginMode } = useLocation();
   const existing = pointToLatLng(user?.businessLocation);
 
@@ -64,7 +66,7 @@ export default function BusinessLocationScreen({ navigation }: any) {
       setFlyKey((k) => k + 1);
     } catch (e: any) {
       if (!silent) {
-        Alert.alert('Location', e?.message || 'Could not get your location.');
+        Alert.alert(t('Location'), e?.message || t('Could not get your location.'));
       }
     } finally {
       setLocating(false);
@@ -85,10 +87,10 @@ export default function BusinessLocationScreen({ navigation }: any) {
       // Make the newly-saved location the active origin immediately — otherwise
       // if the app was showing GPS, this save has no visible effect anywhere.
       setOriginMode('business');
-      Alert.alert('Saved', 'Your saved location has been updated.');
+      Alert.alert(t('Saved'), t('Your saved location has been updated.'));
       navigation.goBack();
     } catch (e: any) {
-      Alert.alert('Error', e?.message || 'Could not save your location.');
+      Alert.alert(t('Error'), e?.message || t('Could not save your location.'));
       setSaving(false);
     }
   };
@@ -99,7 +101,7 @@ export default function BusinessLocationScreen({ navigation }: any) {
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.iconBtn}>
           <Ionicons name="chevron-back" size={24} color={colors.text} />
         </TouchableOpacity>
-        <Text style={styles.title}>Saved Location</Text>
+        <Text style={styles.title}>{t('Saved Location')}</Text>
         <View style={styles.iconBtn} />
       </View>
 
@@ -129,11 +131,11 @@ export default function BusinessLocationScreen({ navigation }: any) {
       </View>
 
       <View style={styles.sheet}>
-        <Text style={styles.sheetLabel}>Selected address</Text>
+        <Text style={styles.sheetLabel}>{t('Selected address')}</Text>
         <View style={styles.addressRow}>
           <Ionicons name="storefront-outline" size={18} color={colors.textSecondary} />
           <Text style={styles.addressText} numberOfLines={2}>
-            {resolving ? 'Finding address…' : address || 'Move the map to place the pin'}
+            {resolving ? t('Finding address…') : address || t('Move the map to place the pin')}
           </Text>
         </View>
         <Text style={styles.coordText}>
@@ -148,7 +150,7 @@ export default function BusinessLocationScreen({ navigation }: any) {
           {saving ? (
             <ActivityIndicator color={colors.white} />
           ) : (
-            <Text style={commonStyles.primaryButtonText}>Save Location</Text>
+            <Text style={commonStyles.primaryButtonText}>{t('Save Location')}</Text>
           )}
         </TouchableOpacity>
       </View>

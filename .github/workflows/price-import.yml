@@ -43,6 +43,11 @@ jobs:
           MONGO_URI: ${{ secrets.MONGO_URI }}
         run: node scripts/fetchStorePhotos.js
 
+      - name: Labels for items that now share a photo
+        env:
+          MONGO_URI: ${{ secrets.MONGO_URI }}
+        run: node scripts/setProductLabels.js
+
       # The import backs up stores/prices first; keep that copy for a week.
       - name: Keep the pre-import backup
         if: always()

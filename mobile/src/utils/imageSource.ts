@@ -12,6 +12,8 @@ const WIKIMEDIA = /^https:\/\/(thumb|upload)\.wikimedia\.org\//;
 
 /** An <Image> source for `uri`; Wikimedia photos go through our server. */
 export function imageSource(uri: string): ImageSourcePropType {
+  // A photo an admin uploaded, kept on our server ("/photos/u/<id>")
+  if (uri.startsWith('/photos/u/')) return { uri: `${API_URL}${uri}` };
   if (WIKIMEDIA.test(uri)) {
     return { uri: `${API_URL}/photos?src=${encodeURIComponent(uri)}` };
   }

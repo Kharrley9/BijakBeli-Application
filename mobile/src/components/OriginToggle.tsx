@@ -10,6 +10,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useNavigation } from '@react-navigation/native';
 import { colors, fontSize, radius, spacing } from '../theme/theme';
 import { useLocation } from '../context/LocationContext';
+import { useT } from '../i18n';
 
 /**
  * Segmented control that picks the origin used for travel-distance comparison:
@@ -17,6 +18,7 @@ import { useLocation } from '../context/LocationContext';
  */
 export default function OriginToggle() {
   const navigation = useNavigation<any>();
+  const t = useT();
   const {
     originMode,
     setOriginMode,
@@ -44,7 +46,7 @@ export default function OriginToggle() {
 
   return (
     <View style={styles.wrap}>
-      <Text style={styles.label}>Distance from</Text>
+      <Text style={styles.label}>{t('Distance from')}</Text>
       <View style={styles.segment}>
         <TouchableOpacity
           style={[styles.option, originMode === 'gps' && styles.optionActive]}
@@ -63,7 +65,7 @@ export default function OriginToggle() {
           <Text
             style={[styles.optionText, originMode === 'gps' && styles.optionTextActive]}
           >
-            My location
+            {t('My location')}
           </Text>
         </TouchableOpacity>
 
@@ -83,7 +85,7 @@ export default function OriginToggle() {
               originMode === 'business' && styles.optionTextActive,
             ]}
           >
-            {businessOrigin ? 'Saved location' : 'Set location'}
+            {businessOrigin ? t('Saved location') : t('Set location')}
           </Text>
         </TouchableOpacity>
       </View>

@@ -5,8 +5,8 @@ import { Platform } from 'react-native';
 //  - Android emulator  -> 10.0.2.2 (host loopback alias)
 //  - Physical device   -> your PC's Wi-Fi IP (ipconfig), same Wi-Fi network — set below
 //  - iOS simulator     -> localhost works
-// Currently set to the PC's LAN IP so a physical phone (on the same Wi-Fi) can reach
-// the backend. Switch back to '10.0.2.2' if you go back to testing on the emulator.
+// In development the API address now follows Metro's (devServerHost below); LOCAL_IP is only
+// the fallback when that is unknown.
 // ======================================================
 const LOCAL_IP = '192.168.0.54';
 
@@ -14,12 +14,34 @@ const LOCAL_IP = '192.168.0.54';
 // set EXPO_PUBLIC_API_URL in mobile/.env instead of editing this.
 const CLOUD_API_URL = 'https://bijakbeli-api.onrender.com/api';
 
+/**
+ * In development, the PC the phone loaded the app from (Metro's address), so the
+ * API follows the PC's current IP instead of a hard-coded one that breaks when the
+ * Wi-Fi or hotspot changes. Null when unknown (e.g. on web).
+ */
+function devServerHost(): string | null {
+  if (Platform.OS === 'web') return null;
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const getDevServer = require('react-native/Libraries/Core/Devtools/getDevServer').default;
+    const { url, bundleLoadedFromServer } = getDevServer();
+    if (!bundleLoadedFromServer) return null;
+    const host = String(url).replace(/^https?:\/\//, '').replace(/[:/].*$/, '');
+    return host && host !== 'localhost' && host !== '127.0.0.1' ? host : null;
+  } catch {
+    return null;
+  }
+}
+
 const getApiUrl = () => {
   // mobile/.env: EXPO_PUBLIC_API_URL=https://…/api — wins in dev and release builds
   // (Expo bakes EXPO_PUBLIC_* values in when the bundle is built).
   const fromEnv = process.env.EXPO_PUBLIC_API_URL;
   if (fromEnv) return fromEnv.replace(/\/+$/, '');
   if (__DEV__) {
+    // Same PC as Metro, port 5000 (works on Wi-Fi, hotspot and the emulator's 10.0.2.2)
+    const host = devServerHost();
+    if (host) return `http://${host}:5000/api`;
     if (Platform.OS === 'android') return `http://${LOCAL_IP}:5000/api`;
     return `http://localhost:5000/api`;
   }
@@ -35,13 +57,13 @@ export const SORT_OPTIONS = [
 ] as const;
 
 export const POPULAR_SEARCHES = [
-  'Ayam', 'Telur', 'Udang', 'Kembung', 'Cili', 'Sawi', 'Pisang', 'Tomato',
+  'Ayam', 'Beras', 'Minyak', 'Telur', 'Gula', 'Susu', 'Sardin', 'Sabun', 'Udang', 'Cili',
 ];
 
 export const ONBOARDING_SLIDES = [
   {
     title: 'Compare Prices',
-    body: 'See the price of fresh food — chicken, fish, vegetables, fruit — across major supermarkets in one place.',
+    body: 'See KPDN prices for fresh food, groceries, drinks, baby and household items across major supermarkets.',
     icon: 'pricetags-outline',
   },
   {
@@ -51,7 +73,7 @@ export const ONBOARDING_SLIDES = [
   },
   {
     title: 'Shop Smart',
-    body: 'Catch weekly deals and promotions from AEON BiG, Lotus\'s, MYDIN and more.',
+    body: 'Add items to your cart and see which store gives the lowest total, from AEON BiG, Lotus\'s, MYDIN and more.',
     icon: 'pricetag-outline',
   },
 ];

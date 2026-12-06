@@ -4,7 +4,7 @@ import { Language, getPrefs, loadPrefs, setPref } from '../utils/prefs';
 
 /**
  * App language (Malay / English), chosen in Settings and remembered via prefs.
- * For now it drives the category names; the rest of the UI is still English.
+ * Drives every screen's text (see src/i18n) and the category names.
  */
 interface LanguageContextData {
   lang: Language;
@@ -29,6 +29,10 @@ export const LanguageProvider = ({ children }: { children: ReactNode }) => {
 };
 
 export const useLanguage = () => useContext(LanguageContext);
+
+/** Group name ("Barangan Kering" / "Dry Goods") in the chosen language. */
+export const groupLabel = (g: { label: string; labelEn?: string }, lang: Language) =>
+  lang === 'en' && g.labelEn ? g.labelEn : g.label;
 
 /** Category name in the chosen language (falls back to the Malay name). */
 export const categoryLabel = (c: Pick<Category, 'categoryName' | 'nameEn'>, lang: Language) =>

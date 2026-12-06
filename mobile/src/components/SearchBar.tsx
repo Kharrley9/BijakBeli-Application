@@ -2,12 +2,13 @@ import React from 'react';
 import { View, TextInput, TouchableOpacity, StyleSheet, StyleProp, ViewStyle } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { colors, fontSize, radius, spacing } from '../theme/theme';
+import { useT } from '../i18n';
 
 export default function SearchBar({
   value,
   onChangeText,
   onSubmit,
-  placeholder = 'Search products...',
+  placeholder,
   editable = true,
   onPress,
   onRightPress,
@@ -24,6 +25,7 @@ export default function SearchBar({
   autoFocus?: boolean;
   style?: StyleProp<ViewStyle>;
 }) {
+  const t = useT();
   const inner = (
     <View style={[styles.bar, style]}>
       <Ionicons name="search" size={18} color={colors.primary} />
@@ -32,7 +34,7 @@ export default function SearchBar({
         value={value}
         onChangeText={onChangeText}
         onSubmitEditing={onSubmit}
-        placeholder={placeholder}
+        placeholder={placeholder ?? t('Search products...')}
         placeholderTextColor={colors.textMuted}
         editable={editable}
         autoFocus={autoFocus}
@@ -40,7 +42,7 @@ export default function SearchBar({
         pointerEvents={editable ? 'auto' : 'none'}
       />
       {!!value && editable && (
-        <TouchableOpacity onPress={() => onChangeText?.('')} hitSlop={10} accessibilityLabel="Clear search">
+        <TouchableOpacity onPress={() => onChangeText?.('')} hitSlop={10} accessibilityLabel={t('Clear search')}>
           <Ionicons name="close-circle" size={18} color={colors.textMuted} />
         </TouchableOpacity>
       )}
@@ -50,7 +52,7 @@ export default function SearchBar({
           onPress={onRightPress || onSubmit}
           style={styles.goBtn}
           hitSlop={8}
-          accessibilityLabel="Search"
+          accessibilityLabel={t('Search')}
         >
           <Ionicons name="arrow-forward" size={18} color={colors.white} />
         </TouchableOpacity>

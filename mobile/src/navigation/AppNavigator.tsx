@@ -1,5 +1,5 @@
 import React from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Image, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { NavigationContainer, DefaultTheme } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
@@ -8,7 +8,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 
 import { useAuth } from '../context/AuthContext';
 import { useUiFlags } from '../context/UiFlagsContext';
-import { colors, fontSize, radius, shadow } from '../theme/theme';
+import { colors, radius, shadow } from '../theme/theme';
 
 import OnboardingScreen from '../screens/OnboardingScreen';
 import AuthScreen from '../screens/AuthScreen';
@@ -27,6 +27,12 @@ import SettingsScreen from '../screens/SettingsScreen';
 import ReportPriceScreen from '../screens/ReportPriceScreen';
 import ScanScreen from '../screens/ScanScreen';
 import LinkBarcodeScreen from '../screens/LinkBarcodeScreen';
+import CartScreen from '../screens/CartScreen';
+import CartCompareScreen from '../screens/CartCompareScreen';
+import AdminProductsScreen from '../screens/AdminProductsScreen';
+import AdminProductEditScreen from '../screens/AdminProductEditScreen';
+import { useCart } from '../context/CartContext';
+import { useT } from '../i18n';
 
 const RootStack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
@@ -34,16 +40,20 @@ const Tab = createBottomTabNavigator();
 const TAB_ICONS: Record<string, [string, string]> = {
   Home: ['home', 'home-outline'],
   Search: ['search', 'search-outline'],
+  Cart: ['cart', 'cart-outline'],
   Nearby: ['map', 'map-outline'],
   Profile: ['person', 'person-outline'],
 };
 
 function Tabs() {
   const insets = useSafeAreaInsets();
+  const { count } = useCart();
+  const t = useT();
   return (
     <Tab.Navigator
       screenOptions={({ route }) => ({
         headerShown: false,
+        tabBarLabel: t(route.name),
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.textMuted,
         tabBarStyle: {
@@ -69,6 +79,14 @@ function Tabs() {
     >
       <Tab.Screen name="Home" component={HomeScreen} />
       <Tab.Screen name="Search" component={SearchScreen} />
+      <Tab.Screen
+        name="Cart"
+        component={CartScreen}
+        options={{
+          tabBarBadge: count > 0 ? count : undefined,
+          tabBarBadgeStyle: { backgroundColor: colors.accent, color: colors.white, fontSize: 10, fontWeight: '800' },
+        }}
+      />
       <Tab.Screen name="Nearby" component={NearbyStoresScreen} />
       <Tab.Screen name="Profile" component={ProfileScreen} />
     </Tab.Navigator>
@@ -82,11 +100,9 @@ export default function AppNavigator() {
   if (loading || !ready) {
     return (
       <View style={tabStyles.splash}>
-        <View style={tabStyles.splashLogo}>
-          <Ionicons name="pricetags" size={36} color={colors.white} />
-        </View>
-        <Text style={tabStyles.splashName}>BijakBeli</Text>
-        <ActivityIndicator color={colors.white} style={{ marginTop: 24 }} />
+        {/* Same white screen and logo as the native splash, so the hand-over is seamless */}
+        <Image source={require('../../assets/logo-full.png')} style={tabStyles.splashLogo} resizeMode="contain" />
+        <ActivityIndicator color={colors.primary} style={{ marginTop: 24 }} />
       </View>
     );
   }
@@ -113,6 +129,9 @@ export default function AppNavigator() {
             <RootStack.Screen name="ReportPrice" component={ReportPriceScreen} />
             <RootStack.Screen name="Scan" component={ScanScreen} options={{ animation: 'slide_from_bottom' }} />
             <RootStack.Screen name="LinkBarcode" component={LinkBarcodeScreen} />
+            <RootStack.Screen name="CartCompare" component={CartCompareScreen} />
+            <RootStack.Screen name="AdminProducts" component={AdminProductsScreen} />
+            <RootStack.Screen name="AdminProductEdit" component={AdminProductEditScreen} />
           </>
         )}
       </RootStack.Navigator>
@@ -135,14 +154,6 @@ const tabStyles = StyleSheet.create({
     justifyContent: 'center',
   },
   pillOn: { backgroundColor: colors.primaryLight },
-  splash: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primary },
-  splashLogo: {
-    width: 76,
-    height: 76,
-    borderRadius: radius.lg,
-    backgroundColor: 'rgba(255,255,255,0.18)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  splashName: { marginTop: 14, fontSize: fontSize.xl, fontWeight: '900', color: colors.white, letterSpacing: 0.5 },
+  splash: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.white },
+  splashLogo: { width: 220, height: 217 },
 });

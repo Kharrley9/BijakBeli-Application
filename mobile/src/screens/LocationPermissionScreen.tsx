@@ -5,10 +5,12 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { colors, commonStyles, fontSize, spacing } from '../theme/theme';
 import { useLocation } from '../context/LocationContext';
 import { useUiFlags } from '../context/UiFlagsContext';
+import { useT } from '../i18n';
 
 export default function LocationPermissionScreen() {
   const { refreshGps, setOriginMode } = useLocation();
   const { markLocationAsked } = useUiFlags();
+  const t = useT();
   const [busy, setBusy] = useState(false);
 
   const done = () => markLocationAsked();
@@ -29,10 +31,9 @@ export default function LocationPermissionScreen() {
             <Ionicons name="location" size={60} color={colors.white} />
           </View>
         </View>
-        <Text style={styles.title}>Use your location?</Text>
+        <Text style={styles.title}>{t('Use your location?')}</Text>
         <Text style={styles.text}>
-          BijakBeli uses your location to show how far each store is and find the
-          nearest one. You can change this anytime in Settings.
+          {t('BijakBeli uses your location to show how far each store is and find the nearest one. You can change this anytime in Settings.')}
         </Text>
       </View>
       <View style={styles.footer}>
@@ -44,11 +45,11 @@ export default function LocationPermissionScreen() {
           {busy ? (
             <ActivityIndicator color={colors.white} />
           ) : (
-            <Text style={commonStyles.primaryButtonText}>Allow Location</Text>
+            <Text style={commonStyles.primaryButtonText}>{t('Allow Location')}</Text>
           )}
         </TouchableOpacity>
         <TouchableOpacity style={styles.skip} onPress={done}>
-          <Text style={styles.skipText}>Not now</Text>
+          <Text style={styles.skipText}>{t('Not now')}</Text>
         </TouchableOpacity>
       </View>
     </SafeAreaView>

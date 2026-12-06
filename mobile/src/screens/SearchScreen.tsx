@@ -6,8 +6,9 @@ import { useFocusEffect } from '@react-navigation/native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { colors, fontSize, radius, shadow, spacing } from '../theme/theme';
 import SearchBar from '../components/SearchBar';
-import CategoryCircles from '../components/CategoryCircles';
+import CategoryGroups from '../components/CategoryGroups';
 import { POPULAR_SEARCHES } from '../constants';
+import { useT } from '../i18n';
 
 const KEY = 'recentSearches';
 
@@ -23,6 +24,7 @@ export async function pushRecentSearch(term: string) {
 export default function SearchScreen({ navigation }: any) {
   const [q, setQ] = useState('');
   const [recent, setRecent] = useState<string[]>([]);
+  const t = useT();
 
   useFocusEffect(
     useCallback(() => {
@@ -47,14 +49,14 @@ export default function SearchScreen({ navigation }: any) {
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <View style={styles.header}>
-        <Text style={styles.title}>Search</Text>
-        <Text style={styles.subtitle}>Find a fresh item and compare its price</Text>
+        <Text style={styles.title}>{t('Search')}</Text>
+        <Text style={styles.subtitle}>{t('Find an item and compare its price')}</Text>
         <SearchBar
           value={q}
           onChangeText={setQ}
           onSubmit={() => go(q)}
           autoFocus
-          placeholder="e.g. ayam, telur, sawi…"
+          placeholder={t('e.g. ayam, beras, minyak masak…')}
           style={{ marginTop: spacing.md }}
         />
       </View>
@@ -63,9 +65,9 @@ export default function SearchScreen({ navigation }: any) {
         {recent.length > 0 && (
           <View style={styles.card}>
             <View style={styles.sectionHead}>
-              <Text style={styles.sectionTitle}>Recent</Text>
+              <Text style={styles.sectionTitle}>{t('Recent')}</Text>
               <TouchableOpacity onPress={clearRecent} hitSlop={8}>
-                <Text style={styles.clear}>Clear</Text>
+                <Text style={styles.clear}>{t('Clear')}</Text>
               </TouchableOpacity>
             </View>
             {recent.map((t, i) => (
@@ -85,7 +87,7 @@ export default function SearchScreen({ navigation }: any) {
         )}
 
         <View style={styles.section}>
-          <Text style={[styles.sectionTitle, { marginBottom: spacing.md }]}>Popular searches</Text>
+          <Text style={[styles.sectionTitle, { marginBottom: spacing.md }]}>{t('Popular searches')}</Text>
           <View style={styles.chips}>
             {POPULAR_SEARCHES.map((t) => (
               <TouchableOpacity key={t} style={styles.chip} onPress={() => go(t)}>
@@ -97,8 +99,8 @@ export default function SearchScreen({ navigation }: any) {
         </View>
 
         <View style={styles.categories}>
-          <CategoryCircles
-            onPick={(id, label) => navigation.navigate('CategoryBrowse', { categoryId: id, label })}
+          <CategoryGroups
+            onPick={(g, label) => navigation.navigate('CategoryBrowse', { group: g.key, label })}
           />
         </View>
       </ScrollView>
@@ -162,6 +164,6 @@ const styles = StyleSheet.create({
     ...shadow.sm,
   },
   chipText: { fontSize: fontSize.sm, color: colors.text, fontWeight: '700' },
-  // CategoryCircles has its own side padding
+  // CategoryGroups has its own side padding
   categories: { marginHorizontal: -spacing.lg },
 });

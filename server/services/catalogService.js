@@ -2,6 +2,31 @@ const Product = require('../models/Product');
 const Price = require('../models/Price');
 const priceComparisonService = require('./priceComparisonService');
 const geoService = require('./geoService');
+const { activeStores } = require('./storeCache');
+
+// Every visible product fits in one candidate set (~300 priced items, max 796).
+const MAX_CANDIDATES = 1000;
+
+// "Shoppers' daily picks" (sort=daily). PriceCatcher has no sales figures, so an
+// everyday item is one most stores stock: at least this share of active stores.
+const DAILY_MIN_STORE_SHARE = 0.75;
+// Keep the mix varied: at most this many from one category before the rest.
+const DAILY_PER_CATEGORY = 2;
+
+/** Stable reorder: up to `cap` items per category first, then the remainder in order. */
+function spreadCategories(items, cap) {
+  const seen = new Map();
+  const head = [];
+  const tail = [];
+  for (const it of items) {
+    const key = String(it.categoryId?._id || it.categoryId || '');
+    const n = seen.get(key) || 0;
+    (n < cap ? head : tail).push(it);
+    seen.set(key, n + 1);
+  }
+  return head.concat(tail);
+}
+
 
 /**
  * Buyer-facing catalogue: product lists annotated with their cheapest price /
@@ -9,8 +34,8 @@ const geoService = require('./geoService');
  */
 class CatalogService {
   /**
-   * @param {object} f  filters: { categoryId, q, brandId }
-   * @param {object} opts { page, limit, sort }  sort: 'price_asc' | 'nearest' | '-createdAt'
+   * @param {object} f  filters: { categoryId, group, q, brandId }
+   * @param {object} opts { page, limit, sort }  sort: 'price_asc' | 'nearest' | '-createdAt' | 'daily'
    * @param {{lat:number,lng:number}|null} origin
    * @param {number} [radiusKm] with an origin, only stores this close count, and
    *   products none of them sell are left out (counted in `outsideRadius`)
@@ -21,6 +46,8 @@ class CatalogService {
 
     const query = { status: 'active' };
     if (f.categoryId) query.categoryId = f.categoryId;
+    // A PriceCatcher item group ("BARANGAN KERING"), i.e. all its categories
+    if (f.group) query.itemGroup = f.group;
     if (f.brandId) query.brandId = f.brandId;
     if (f.q) {
       query.$or = [
@@ -30,86 +57,103 @@ class CatalogService {
       ];
     }
 
-    // Fetch a generous candidate set; we re-sort/paginate after pricing.
+    // The whole visible catalogue fits (~300 priced items); we re-sort/paginate after pricing.
     const candidates = await Product.find(query)
-      .populate('categoryId', 'categoryName icon')
+      .populate('categoryId', 'categoryName nameEn icon')
       .populate('brandId', 'brandName')
-      .limit(300)
+      .limit(MAX_CANDIDATES)
       .lean();
 
-    const total = candidates.length;
+    const ids = candidates.map((p) => p._id);
+    const stores = await activeStores();
+    const activeIds = [...stores.values()].map((s) => s._id);
 
-    // Batch-load prices for all candidates
-    const productIds = candidates.map((p) => p._id);
-    const priceRows = await Price.find({ productId: { $in: productIds } })
-      .populate('storeId', 'storeName mallName logo location city state isActive')
-      .lean();
+    // Per product, over all active stores: how many sell it, and the cheapest.
+    // Computed in the database: ~55k price rows would be slow to ship here.
+    const sort = opts.sort || '-createdAt';
+    const daily = sort === 'daily';
+    const stats = new Map();
+    const group = { _id: '$productId', count: { $sum: 1 }, price: { $first: '$price' }, storeId: { $first: '$storeId' } };
+    // The usual price: median over every store that prices it (MongoDB 7+)
+    if (daily) group.median = { $median: { input: '$price', method: 'approximate' } };
+    const agg = await Price.aggregate([
+      { $match: { productId: { $in: ids }, storeId: { $in: activeIds } } },
+      { $sort: { price: 1 } },
+      { $group: group },
+    ]);
+    for (const a of agg) stats.set(String(a._id), a);
 
-    const byProduct = new Map();
-    for (const row of priceRows) {
-      if (!row.storeId || row.storeId.isActive === false) continue;
-      const key = String(row.productId);
-      if (!byProduct.has(key)) byProduct.set(key, []);
-      byProduct.get(key).push(row);
-    }
-
-    // Distances (once, for every store that appears)
-    let distanceMap = new Map();
+    // With a location: only stores within the radius count, so load just their prices.
     const located = !!(origin && geoService.isValidCoord(origin));
+    let distanceMap = new Map();
+    const nearbyByProduct = new Map();
     if (located) {
-      const uniqueStores = [];
-      const seen = new Set();
-      for (const row of priceRows) {
-        const s = row.storeId;
-        if (s && !seen.has(String(s._id))) {
-          seen.add(String(s._id));
-          uniqueStores.push(s);
+      distanceMap = await geoService.getStoreDistances(origin, [...stores.values()]);
+      const nearbyIds = [...stores.values()]
+        .filter((s) => {
+          const d = distanceMap.get(String(s._id));
+          return d && typeof d.distanceKm === 'number' && d.distanceKm <= radiusKm;
+        })
+        .map((s) => s._id);
+      if (nearbyIds.length) {
+        const rows = await Price.find({ productId: { $in: ids }, storeId: { $in: nearbyIds } })
+          .select('productId storeId price')
+          .lean();
+        for (const r of rows) {
+          const key = String(r.productId);
+          if (!nearbyByProduct.has(key)) nearbyByProduct.set(key, []);
+          nearbyByProduct.get(key).push(r);
         }
       }
-      distanceMap = await geoService.getStoreDistances(origin, uniqueStores);
     }
+
+    const storeView = (id) => {
+      const s = stores.get(String(id));
+      if (!s) return null;
+      const d = distanceMap.get(String(id));
+      return {
+        _id: s._id,
+        storeName: s.storeName,
+        mallName: s.mallName,
+        logo: s.logo,
+        city: s.city,
+        state: s.state,
+        distanceKm: d ? d.distanceKm : null,
+        durationMin: d ? d.durationMin : null,
+      };
+    };
 
     let items = candidates.map((p) => {
-      const rows = byProduct.get(String(p._id)) || [];
-      const entries = rows.map((row) => {
-        const s = row.storeId;
-        const d = distanceMap.get(String(s._id));
-        return {
-          price: row.price,
-          previousPrice: row.previousPrice,
-          store: {
-            _id: s._id,
-            storeName: s.storeName,
-            mallName: s.mallName,
-            logo: s.logo,
-            city: s.city,
-            state: s.state,
-            distanceKm: d ? d.distanceKm : null,
-            durationMin: d ? d.durationMin : null,
-          },
-        };
-      });
-
-      // With a buyer location, only stores within their radius count
-      const nearbyEntries = located ? geoService.withinNearbyRadius(entries, radiusKm) : [];
-      const pool = located ? nearbyEntries : entries;
+      const key = String(p._id);
+      const all = stats.get(key);
+      const nearbyRows = nearbyByProduct.get(key) || [];
       let cheapest = null;
-      for (const e of pool) if (!cheapest || e.price < cheapest.price) cheapest = e;
       let nearest = null;
-      for (const e of pool) {
-        if (e.store.distanceKm != null && (!nearest || e.store.distanceKm < nearest.store.distanceKm)) {
-          nearest = e;
+      if (located) {
+        for (const r of nearbyRows) if (!cheapest || r.price < cheapest.price) cheapest = r;
+        for (const r of nearbyRows) {
+          const d = distanceMap.get(String(r.storeId));
+          const best = nearest && distanceMap.get(String(nearest.storeId));
+          if (d && (!nearest || d.distanceKm < best.distanceKm)) nearest = r;
         }
+      } else if (all) {
+        cheapest = { price: all.price, storeId: all.storeId };
       }
-      return {
+      const item = {
         ...p,
-        storeCount: rows.length,
-        nearbyStoreCount: nearbyEntries.length,
+        storeCount: all ? all.count : 0,
+        nearbyStoreCount: nearbyRows.length,
         priceScope: located ? 'nearby' : 'all',
         lowestPrice: cheapest ? cheapest.price : null,
-        cheapestStore: cheapest ? cheapest.store : null,
-        nearestStore: nearest ? nearest.store : null,
+        cheapestStore: cheapest ? storeView(cheapest.storeId) : null,
+        nearestStore: nearest ? storeView(nearest.storeId) : null,
       };
+      if (daily && all?.median && cheapest) {
+        item.usualPrice = Math.round(all.median * 100) / 100;
+        // How far the cheapest price (near the buyer, if located) sits below the usual price
+        item.savingPct = Math.max(0, Math.round(((all.median - cheapest.price) / all.median) * 100));
+      }
+      return item;
     });
 
     // Only products that have at least one price (within the radius, if located)
@@ -118,8 +162,13 @@ class CatalogService {
     const outsideRadius = priced - items.length;
 
     // Sort
-    const sort = opts.sort || '-createdAt';
-    if (sort === 'price_asc') {
+    if (daily) {
+      // Everyday items (stocked by most stores, halal), biggest drop below the usual price first
+      const minStores = Math.ceil(stores.size * DAILY_MIN_STORE_SHARE);
+      items = items.filter((i) => i.storeCount >= minStores && !i.nonHalal && i.usualPrice != null);
+      items.sort((a, b) => b.savingPct - a.savingPct || b.storeCount - a.storeCount);
+      items = spreadCategories(items, DAILY_PER_CATEGORY);
+    } else if (sort === 'price_asc') {
       items.sort((a, b) => a.lowestPrice - b.lowestPrice);
     } else if (sort === 'nearest') {
       items.sort((a, b) => {

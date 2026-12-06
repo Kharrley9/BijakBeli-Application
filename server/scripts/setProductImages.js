@@ -6,7 +6,8 @@
  * retailers' sites are off limits, so photos come from Wikimedia Commons (free
  * licences). Every photo in PHOTOS was viewed and checked by hand.
  *
- * Products are matched to a photo by name (RULES, first match wins). Items no
+ * Products are matched to a photo by item code (data/product-photos.json) or else
+ * by name (RULES, first match wins). Items no
  * rule covers keep their category photo. Sets Product.image + imageCredit.
  *
  * Usage (from server/):
@@ -216,33 +217,64 @@ async function imageInfo(titles) {
 
 const keyFor = (name) => RULES.find(([re]) => re.test(name))?.[1] || null;
 
+/**
+ * Photos picked for single items (itemCode → Commons file), each viewed by hand,
+ * so items that a name rule would group (sizes, grades, cuts, brands) look
+ * different. See scripts/data/product-photos.json.
+ */
+const BY_CODE = (() => {
+  try {
+    // eslint-disable-next-line global-require
+    return require('./data/product-photos.json');
+  } catch {
+    return {};
+  }
+})();
+
 async function main() {
   console.log(`Product photos from Wikimedia Commons${DRY_RUN ? ' (DRY RUN)' : ''}\n`);
   await mongoose.connect(process.env.MONGO_URI);
 
   const products = await Product.find({ status: 'active' }).lean();
-  const info = await imageInfo([...new Set(Object.values(PHOTOS))]);
-  const missingInfo = Object.entries(PHOTOS).filter(([, t]) => !info.has(t));
+  // A photo picked for one exact item wins over the name rules
+  const byCode = BY_CODE;
+  const dupes = Object.entries(
+    Object.entries(byCode).reduce((m, [code, t]) => ((m[t] = (m[t] || []).concat(code)), m), {})
+  ).filter(([, codes]) => codes.length > 1);
+  if (dupes.length) console.log('⚠️  Same file picked for several items:', dupes.map(([t, c]) => `${t} (${c})`).join('; '));
+
+  const info = await imageInfo([...new Set([...Object.values(PHOTOS), ...Object.values(byCode)])]);
+  const missingInfo = [...Object.entries(PHOTOS), ...Object.entries(byCode)].filter(([, t]) => !info.has(t));
   if (missingInfo.length) console.log('⚠️  No usable file info for:', missingInfo.map(([k]) => k).join(', '));
 
   const ops = [];
   const unmatched = [];
   const noPhoto = new Set();
   for (const p of products) {
-    const key = keyFor(p.productName);
-    if (!key) {
+    const own = byCode[String(p.itemCode)];
+    // The name rules are for fresh items only: "LEMBU" is in "PELEMBUT", "SAWI" in
+    // "VESAWIT", "CILI"/"TOMATO" in sauces. Other items get a photo by item code or
+    // keep their category photo.
+    const key = own || p.itemGroup !== 'BARANGAN SEGAR' ? null : keyFor(p.productName);
+    if (!own && !key) {
       unmatched.push(p.productName);
       continue;
     }
-    const i = info.get(PHOTOS[key]);
+    const i = info.get(own || PHOTOS[key]);
     if (!i) {
-      noPhoto.add(key);
+      noPhoto.add(own ? `item ${p.itemCode}` : key);
       continue;
     }
     ops.push({
       updateOne: {
         filter: { _id: p._id },
-        update: { $set: { image: i.url, imageCredit: { author: i.author, license: i.license, sourceUrl: i.sourceUrl } } },
+        // An admin's own photo stays; our pick is kept for "restore original photo"
+        update: {
+          $set:
+            p.imageSource === 'admin'
+              ? { autoImage: i.url, autoImageCredit: { author: i.author, license: i.license, sourceUrl: i.sourceUrl } }
+              : { image: i.url, imageCredit: { author: i.author, license: i.license, sourceUrl: i.sourceUrl } },
+        },
       },
     });
   }

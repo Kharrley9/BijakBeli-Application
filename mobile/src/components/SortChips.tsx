@@ -3,25 +3,30 @@ import { View, Text, TouchableOpacity, ScrollView, StyleSheet } from 'react-nati
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { colors, fontSize, radius, spacing } from '../theme/theme';
 import { SORT_OPTIONS } from '../constants';
+import { useT } from '../i18n';
 
 export default function SortChips({
   value,
   onChange,
   onFilterPress,
   filterCount = 0,
+  extraOptions = [],
 }: {
   value: string;
   onChange: (v: string) => void;
   onFilterPress?: () => void;
   filterCount?: number;
+  /** Shown before the standard sorts, e.g. the daily picks a list was opened with. */
+  extraOptions?: { value: string; label: string }[];
 }) {
+  const t = useT();
   return (
     <ScrollView
       horizontal
       showsHorizontalScrollIndicator={false}
       contentContainerStyle={styles.row}
     >
-      {SORT_OPTIONS.map((o) => {
+      {[...extraOptions, ...SORT_OPTIONS].map((o) => {
         const active = o.value === value;
         return (
           <TouchableOpacity
@@ -29,7 +34,7 @@ export default function SortChips({
             style={[styles.chip, active && styles.chipActive]}
             onPress={() => onChange(o.value)}
           >
-            <Text style={[styles.chipText, active && styles.chipTextActive]}>{o.label}</Text>
+            <Text style={[styles.chipText, active && styles.chipTextActive]}>{t(o.label)}</Text>
           </TouchableOpacity>
         );
       })}
@@ -37,7 +42,7 @@ export default function SortChips({
         <TouchableOpacity style={[styles.chip, styles.filterChip]} onPress={onFilterPress}>
           <Ionicons name="options-outline" size={14} color={colors.text} />
           <Text style={styles.chipText}>
-            Filters{filterCount ? ` (${filterCount})` : ''}
+            {t('Filters')}{filterCount ? ` (${filterCount})` : ''}
           </Text>
         </TouchableOpacity>
       )}

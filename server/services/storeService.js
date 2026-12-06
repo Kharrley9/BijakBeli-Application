@@ -65,7 +65,7 @@ class StoreService {
     const priceRows = await Price.find({ storeId: id })
       .populate({
         path: 'productId',
-        select: 'productName image unit categoryId status',
+        select: 'productName image imageLabel unit categoryId status nonHalal',
         populate: { path: 'categoryId', select: 'categoryName nameEn order' },
       })
       .lean();
@@ -76,6 +76,8 @@ class StoreService {
         _id: r.productId._id,
         productName: r.productId.productName,
         image: r.productId.image,
+        nonHalal: !!r.productId.nonHalal,
+        imageLabel: r.productId.imageLabel,
         unit: r.productId.unit,
         category: r.productId.categoryId?.categoryName,
         categoryEn: r.productId.categoryId?.nameEn,

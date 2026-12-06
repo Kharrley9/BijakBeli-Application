@@ -24,11 +24,13 @@ import { colors, fontSize, radius, spacing, commonStyles } from '../theme/theme'
 import { priceService, storeService } from '../services/dataService';
 import AppHeader from '../components/AppHeader';
 import { prettyName } from '../utils/format';
+import { useT } from '../i18n';
 
 interface Store { _id: string; storeName: string; city: string; state: string; }
 
 export default function ReportPriceScreen({ route, navigation }: any) {
   const { productId, productName, storeId: initStoreId, storeName: initStoreName } = route.params || {};
+  const t = useT();
 
   const [stores, setStores]           = useState<Store[]>([]);
   const [storesLoading, setStoresLoading] = useState(true);
@@ -60,9 +62,9 @@ export default function ReportPriceScreen({ route, navigation }: any) {
   );
 
   const submit = async () => {
-    if (!selectedStore) { Alert.alert('Missing store', 'Please select a store.'); return; }
+    if (!selectedStore) { Alert.alert(t('Missing store'), t('Please select a store.')); return; }
     const p = parseFloat(price);
-    if (isNaN(p) || p <= 0) { Alert.alert('Invalid price', 'Please enter a valid price (e.g. 3.50).'); return; }
+    if (isNaN(p) || p <= 0) { Alert.alert(t('Invalid price'), t('Please enter a valid price (e.g. 3.50).')); return; }
 
     setSubmitting(true);
     try {
@@ -74,12 +76,12 @@ export default function ReportPriceScreen({ route, navigation }: any) {
         promoDescription: isPromo ? promoDesc : undefined,
       });
       Alert.alert(
-        '🎉 Thank you!',
-        'Your price report has been submitted. It will be reviewed by the community.',
+        t('🎉 Thank you!'),
+        t('Your price report has been submitted. It will be reviewed by the community.'),
         [{ text: 'OK', onPress: () => navigation.goBack() }]
       );
     } catch (e: any) {
-      Alert.alert('Submit failed', e?.message || 'Please try again.');
+      Alert.alert(t('Submit failed'), e?.message || t('Please try again.'));
     } finally {
       setSubmitting(false);
     }
@@ -87,27 +89,27 @@ export default function ReportPriceScreen({ route, navigation }: any) {
 
   return (
     <SafeAreaView style={styles.safe} edges={['bottom']}>
-      <AppHeader title="Report Price" />
+      <AppHeader title={t('Report Price')} />
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
 
         {/* Product Info */}
         <View style={styles.productCard}>
           <Ionicons name="pricetag-outline" size={20} color={colors.primary} />
           <View style={{ flex: 1, marginLeft: spacing.sm }}>
-            <Text style={styles.productLabel}>Product</Text>
+            <Text style={styles.productLabel}>{t('Product')}</Text>
             <Text style={styles.productName} numberOfLines={2}>{prettyName(productName)}</Text>
           </View>
         </View>
 
         {/* Store Picker */}
-        <Text style={styles.label}>Store *</Text>
+        <Text style={styles.label}>{t('Store')} *</Text>
         <TouchableOpacity
           style={styles.picker}
           onPress={() => setShowStorePicker(true)}
         >
           <Ionicons name="storefront-outline" size={18} color={colors.textMuted} />
           <Text style={[styles.pickerText, !selectedStore && { color: colors.textMuted }]}>
-            {selectedStore ? selectedStore.storeName : 'Select a store…'}
+            {selectedStore ? selectedStore.storeName : t('Select a store…')}
           </Text>
           <Ionicons name="chevron-down" size={16} color={colors.textMuted} />
         </TouchableOpacity>
@@ -117,7 +119,7 @@ export default function ReportPriceScreen({ route, navigation }: any) {
           <View style={styles.storeList}>
             <TextInput
               style={styles.storeSearch}
-              placeholder="Search stores…"
+              placeholder={t('Search stores…')}
               placeholderTextColor={colors.textMuted}
               value={storeSearch}
               onChangeText={setStoreSearch}
@@ -141,7 +143,7 @@ export default function ReportPriceScreen({ route, navigation }: any) {
         )}
 
         {/* Price Input */}
-        <Text style={styles.label}>Price (RM) *</Text>
+        <Text style={styles.label}>{t('Price (RM)')} *</Text>
         <View style={styles.priceRow}>
           <Text style={styles.rmPrefix}>RM</Text>
           <TextInput
@@ -157,8 +159,8 @@ export default function ReportPriceScreen({ route, navigation }: any) {
         {/* Is Promo toggle */}
         <View style={styles.promoRow}>
           <View>
-            <Text style={styles.label}>Is this a promotion price?</Text>
-            <Text style={styles.sublabel}>Toggle on if this is a sale/discount price</Text>
+            <Text style={styles.label}>{t('Is this a promotion price?')}</Text>
+            <Text style={styles.sublabel}>{t('Toggle on if this is a sale/discount price')}</Text>
           </View>
           <Switch
             value={isPromo}
@@ -170,10 +172,10 @@ export default function ReportPriceScreen({ route, navigation }: any) {
 
         {isPromo && (
           <>
-            <Text style={styles.label}>Promotion details (optional)</Text>
+            <Text style={styles.label}>{t('Promotion details (optional)')}</Text>
             <TextInput
               style={styles.promoInput}
-              placeholder="e.g. Weekly sale, buy 2 free 1…"
+              placeholder={t('e.g. Weekly sale, buy 2 free 1…')}
               placeholderTextColor={colors.textMuted}
               value={promoDesc}
               onChangeText={setPromoDesc}
@@ -187,7 +189,7 @@ export default function ReportPriceScreen({ route, navigation }: any) {
         <View style={styles.infoBox}>
           <Ionicons name="information-circle-outline" size={16} color={colors.primary} />
           <Text style={styles.infoText}>
-            Your report helps other shoppers save money. Reports with 3+ community confirmations are automatically verified.
+            {t('Your report helps other shoppers save money. Reports with 3+ community confirmations are automatically verified.')}
           </Text>
         </View>
 
@@ -201,7 +203,7 @@ export default function ReportPriceScreen({ route, navigation }: any) {
             ? <ActivityIndicator color={colors.white} />
             : <>
                 <Ionicons name="send-outline" size={18} color={colors.white} style={{ marginRight: 6 }} />
-                <Text style={commonStyles.primaryButtonText}>Submit Price Report</Text>
+                <Text style={commonStyles.primaryButtonText}>{t('Submit Price Report')}</Text>
               </>
           }
         </TouchableOpacity>

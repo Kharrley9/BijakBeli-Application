@@ -9,6 +9,7 @@ import React, {
 } from 'react';
 import { LatLng } from '../types';
 import { useAuth } from './AuthContext';
+import { tNow } from '../i18n';
 import { locationService, pointToLatLng } from '../services/locationService';
 
 export type OriginMode = 'gps' | 'business';
@@ -53,7 +54,7 @@ export const LocationProvider = ({ children }: { children: ReactNode }) => {
       setGpsOrigin(pos);
       return pos;
     } catch (e: any) {
-      setGpsError(e?.message || 'Could not get your location');
+      setGpsError(e?.message || tNow('Could not get your location.'));
       return null;
     } finally {
       setGpsLoading(false);

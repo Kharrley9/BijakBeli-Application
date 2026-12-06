@@ -1,17 +1,18 @@
 {
   "name": "bijakbeli",
   "version": "1.0.0",
-  "description": "BijakBeli - fresh produce price and travel-cost comparison for Malaysia",
+  "description": "BijakBeli - grocery price, travel-cost and cart comparison across Malaysian supermarkets (PriceCatcher data)",
   "private": true,
   "scripts": {
     "server": "cd server && npm run dev",
     "mobile": "cd mobile && npx expo start",
     "install:all": "cd server && npm install && cd ../mobile && npm install",
-    "import:prices": "cd server && npm run import:prices"
+    "import:prices": "cd server && npm run import:prices",
+    "import:prices:dry": "cd server && npm run import:prices:dry"
   },
   "engines": {
-    "node": ">=18.0.0"
+    "node": ">=20.0.0"
   },
-  "author": "BijakBeli Team",
+  "author": "Muhammad Khalil 'Akif bin Roazmi",
   "license": "MIT"
 }

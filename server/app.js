@@ -17,6 +17,8 @@ const priceRoutes = require('./routes/priceRoutes');
 const promotionRoutes = require('./routes/promotionRoutes');
 const placesRoutes = require('./routes/placesRoutes');
 const photoRoutes = require('./routes/photoRoutes');
+const cartRoutes = require('./routes/cartRoutes');
+const adminRoutes = require('./routes/adminRoutes');
 
 // Connect to database
 connectDB();
@@ -52,6 +54,8 @@ app.use('/api/prices', priceRoutes);
 app.use('/api/promotions', promotionRoutes);
 app.use('/api/places', placesRoutes);
 app.use('/api/photos', photoRoutes);
+app.use('/api/cart', cartRoutes);
+app.use('/api/admin', adminRoutes);
 
 // Health check
 app.get('/api/health', (req, res) => {

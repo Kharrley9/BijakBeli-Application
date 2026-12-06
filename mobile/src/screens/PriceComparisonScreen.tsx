@@ -18,11 +18,13 @@ import OriginToggle from '../components/OriginToggle';
 import EmptyState from '../components/EmptyState';
 import RadiusChips, { OutsideRadiusNotice, useRadiusKm } from '../components/RadiusChips';
 import { prettyName } from '../utils/format';
+import { useT } from '../i18n';
 
 const MAX_CARDS = 30;
 
 export default function PriceComparisonScreen({ route, navigation }: any) {
   const { productId, productName, unit, sort, linkedBarcode } = route.params || {};
+  const t = useT();
   // Coming from the QR scanner the buyer wants "where is it cheapest", so price first.
   const [sortBy, setSortBy] = useState<'price' | 'distance'>(sort === 'price' ? 'price' : 'distance');
   const { origin, originParams } = useLocation();
@@ -56,36 +58,36 @@ export default function PriceComparisonScreen({ route, navigation }: any) {
     summaries.push({
       icon: 'pricetag',
       tone: 'green',
-      label: 'Cheapest',
+      label: t('Cheapest'),
       store: cheapest.mallName || cheapest.storeName,
       value: `RM${Number(data.lowestPrice).toFixed(2)}`,
-      note: cheapest.distanceKm != null ? `${cheapest.distanceKm} km away` : undefined,
+      note: cheapest.distanceKm != null ? t('{km} km away', { km: cheapest.distanceKm }) : undefined,
     });
   }
   if (bestValue) {
     summaries.push({
       icon: 'car-sport',
       tone: 'amber',
-      label: 'Best value incl. petrol',
+      label: t('Best value incl. petrol'),
       store: bestValue.store.mallName || bestValue.store.storeName,
       value: `RM${bestValue.totalCost.toFixed(2)}`,
-      note: data?.fuel ? `by ${data.fuel.vehicle}, round trip` : undefined,
+      note: data?.fuel ? t('by {vehicle}, round trip', { vehicle: t(data.fuel.vehicle) }) : undefined,
     });
   }
   if (nearest && (!cheapest || nearest._id !== cheapest._id)) {
     summaries.push({
       icon: 'navigate',
       tone: 'blue',
-      label: 'Nearest',
+      label: t('Nearest'),
       store: nearest.mallName || nearest.storeName,
       value: nearest.distanceKm != null ? `${nearest.distanceKm} km` : '',
-      note: 'shorter trip',
+      note: t('shorter trip'),
     });
   }
 
   return (
     <View style={styles.safe}>
-      <AppHeader title="Compare Prices" />
+      <AppHeader title={t('Compare Prices')} />
       {loading ? (
         <ActivityIndicator size="large" color={colors.primary} style={{ marginTop: spacing.xxl }} />
       ) : (
@@ -97,7 +99,7 @@ export default function PriceComparisonScreen({ route, navigation }: any) {
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={styles.productName} numberOfLines={3}>{prettyName(title)}</Text>
-                {!!unit && <Text style={styles.productUnit}>per {unit}</Text>}
+                {!!unit && <Text style={styles.productUnit}>{t('per {unit}', { unit })}</Text>}
                 {!!linkedBarcode && (
                   <TouchableOpacity
                     style={styles.wrongItem}
@@ -107,7 +109,7 @@ export default function PriceComparisonScreen({ route, navigation }: any) {
                     }
                   >
                     <Ionicons name="swap-horizontal" size={14} color={colors.white} />
-                    <Text style={styles.wrongItemText}>Wrong item? Change it</Text>
+                    <Text style={styles.wrongItemText}>{t('Wrong item? Change it')}</Text>
                   </TouchableOpacity>
                 )}
               </View>
@@ -131,13 +133,13 @@ export default function PriceComparisonScreen({ route, navigation }: any) {
           <View style={styles.listHead}>
             <Text style={styles.listTitle}>
               {comparisons.length
-                ? `${Math.min(comparisons.length, MAX_CARDS)} ${comparisons.length === 1 ? 'store' : 'stores'}`
-                : 'Stores'}
+                ? t(comparisons.length === 1 ? '{n} store' : '{n} stores', { n: Math.min(comparisons.length, MAX_CARDS) })
+                : t('Stores')}
             </Text>
             {!!origin && comparisons.length > 1 && (
               <View style={styles.sortRow}>
-                <SortChip label="Cheapest" icon="pricetag-outline" active={sortBy === 'price'} onPress={() => setSortBy('price')} />
-                <SortChip label="Nearest" icon="navigate-outline" active={sortBy === 'distance'} onPress={() => setSortBy('distance')} />
+                <SortChip label={t('Cheapest')} icon="pricetag-outline" active={sortBy === 'price'} onPress={() => setSortBy('price')} />
+                <SortChip label={t('Nearest')} icon="navigate-outline" active={sortBy === 'distance'} onPress={() => setSortBy('distance')} />
               </View>
             )}
           </View>
@@ -146,7 +148,7 @@ export default function PriceComparisonScreen({ route, navigation }: any) {
             data?.priceScope === 'nearby' ? (
               <OutsideRadiusNotice radiusKm={data.nearbyRadiusKm ?? radiusKm} nearestBeyond={data.nearestBeyond} />
             ) : (
-              <EmptyState icon="pricetags-outline" title="No price data" body="No store has reported a price for this item yet." />
+              <EmptyState icon="pricetags-outline" title={t('No price data')} body={t('No store has reported a price for this item yet.')} />
             )
           ) : (
             comparisons
@@ -183,9 +185,9 @@ export default function PriceComparisonScreen({ route, navigation }: any) {
                             highlight={c.isNearest}
                           />
                         )}
-                        {c.isLowestPrice && <Tag text="Cheapest" icon="pricetag" />}
-                        {c.isNearest && <Tag text="Nearest" icon="navigate" color={colors.info} bg={colors.infoLight} />}
-                        {c.isBestValue && <Tag text="Best value" icon="star" color={colors.accentDark} bg={colors.accentLight} />}
+                        {c.isLowestPrice && <Tag text={t('Cheapest')} icon="pricetag" />}
+                        {c.isNearest && <Tag text={t('Nearest')} icon="navigate" color={colors.info} bg={colors.infoLight} />}
+                        {c.isBestValue && <Tag text={t('Best value')} icon="star" color={colors.accentDark} bg={colors.accentLight} />}
                       </View>
                     </View>
                     <View style={{ alignItems: 'flex-end' }}>
@@ -196,7 +198,7 @@ export default function PriceComparisonScreen({ route, navigation }: any) {
                         RM{c.effectivePrice.toFixed(2)}
                       </Text>
                       {c.travelCost != null && (
-                        <Text style={styles.fuel}>+RM{c.travelCost.toFixed(2)} petrol</Text>
+                        <Text style={styles.fuel}>{t('+RM{amount} petrol', { amount: c.travelCost.toFixed(2) })}</Text>
                       )}
                       {c.totalCost != null && (
                         <Text style={styles.total}>= RM{c.totalCost.toFixed(2)}</Text>
@@ -205,10 +207,10 @@ export default function PriceComparisonScreen({ route, navigation }: any) {
                   </View>
 
                   <View style={styles.metaRow}>
-                    <Meta icon="storefront-outline" label="In-store only" />
+                    <Meta icon="storefront-outline" label={t('In-store only')} />
                     <Meta
                       icon={c.inStock ? 'checkmark-circle-outline' : 'close-circle-outline'}
-                      label={c.inStock ? 'In stock' : 'Out of stock'}
+                      label={c.inStock ? t('In stock') : t('Out of stock')}
                       color={c.inStock ? colors.primary : colors.discount}
                     />
                   </View>
@@ -218,7 +220,7 @@ export default function PriceComparisonScreen({ route, navigation }: any) {
 
           {comparisons.length > 0 && (
             <Text style={styles.source}>
-              Prices: PriceCatcher, KPDN (data.gov.my). Petrol is an estimate.
+              {t('Prices: PriceCatcher, KPDN (data.gov.my). Petrol is an estimate.')}
             </Text>
           )}
         </ScrollView>

@@ -7,7 +7,7 @@ require('../models/Category'); // registers the model that catalogue() populates
 const AiScanUsage = require('../models/AiScanUsage');
 
 /**
- * Photo scan: the buyer photographs a fresh item (a tomato, a fish, a tray of
+ * Photo scan: the buyer photographs an item (a tomato, a fish, a pack of rice, a tray of
  * chicken) and Google Gemini picks the matching items from our catalogue, so no
  * barcode is needed.
  *
@@ -144,12 +144,13 @@ async function catalogue() {
   return items;
 }
 
-const SYSTEM_INSTRUCTION = `You identify fresh grocery items in photos for a Malaysian price-comparison app.
+const SYSTEM_INSTRUCTION = `You identify grocery items in photos for a Malaysian price-comparison app: fresh produce (meat, fish, vegetables, fruit, eggs) and packaged goods (rice, cooking oil, sauces, drinks, baby milk, toiletries, cleaning products and so on).
 The catalogue below lists every item the app has prices for, as "itemCode: NAME (unit) [category]". Names are Malay; some include an English name in brackets.
 
 Rules:
 - Pick only items from the catalogue, by itemCode.
 - Return up to 3 matches, most likely first, with a confidence from 0 to 1.
+- For packaged goods, read the brand, product name and pack size printed on the pack and match them to the catalogue name and unit.
 - When several catalogue items look alike in a photo (for example grades, sizes, local vs imported, or cuts), list the closest ones so the buyer can choose.
 - If no item from the catalogue is clearly visible, return an empty "matches" list.
 - "seen" is a short English description of what is in the photo (max 8 words).`;

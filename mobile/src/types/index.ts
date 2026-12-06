@@ -63,6 +63,10 @@ export interface StoreProductListing {
   price: number;
   previousPrice?: number | null;
   inStock?: boolean;
+  /** Pork: listed, labelled "Non-halal". */
+  nonHalal?: boolean;
+  /** Printed on a type photo shared with other items (brand, size/variant). */
+  imageLabel?: { title?: string; sub?: string };
 }
 
 export interface Category {
@@ -73,6 +77,16 @@ export interface Category {
   nameEn?: string;
   icon?: string;
   image?: string;
+  order?: number;
+  /** PriceCatcher item group key, e.g. "BARANGAN KERING" (GET /products?group=…). */
+  pcGroup?: string;
+  /** Group display names ("Barangan Kering" / "Dry Goods"), position and icon. */
+  group?: string;
+  groupEn?: string;
+  groupOrder?: number;
+  groupIcon?: string;
+  /** Visible items in this category. */
+  productCount?: number;
 }
 
 /** A product row in a catalogue list (from GET /products). */
@@ -87,12 +101,19 @@ export interface CatalogProduct {
   categoryId?: { _id: string; categoryName: string } | string;
   brandId?: { _id: string; brandName: string } | string | null;
   lowestPrice: number | null;
+  /** Pork: listed, labelled "Non-halal". */
+  nonHalal?: boolean;
+  /** Printed on a type photo shared with other items (brand, size/variant). */
+  imageLabel?: { title?: string; sub?: string };
   storeCount: number;
   /** With a buyer location: stores within their radius that sell it. */
   nearbyStoreCount?: number;
   priceScope?: 'nearby' | 'all';
   cheapestStore: StoreSummary | null;
   nearestStore: StoreSummary | null;
+  /** sort=daily only: median price over every store, and how far lowestPrice sits below it (%). */
+  usualPrice?: number;
+  savingPct?: number;
 }
 
 export interface StoreSummary {
@@ -150,6 +171,9 @@ export interface ProductDetail {
   stores: StorePriceRow[];
   cheapestStore: StoreSummary | null;
   nearestStore: StoreSummary | null;
+  /** sort=daily only: median price over every store, and how far lowestPrice sits below it (%). */
+  usualPrice?: number;
+  savingPct?: number;
   bestValueStore?: StoreSummary | null;
   fuel?: FuelAssumptions;
   /** Date of the newest price (PriceCatcher observation date). */
@@ -187,4 +211,98 @@ export interface ApiResponse<T> {
   total?: number;
   page?: number;
   pages?: number;
+}
+
+// ── Cart comparison (POST /api/cart/compare) ─────────────────────────────────
+
+export interface BasketStore {
+  _id: string;
+  storeName: string;
+  mallName?: string;
+  branch?: string;
+  city?: string;
+  state?: string;
+  address?: string;
+  bannerImage?: string;
+  location?: { type: 'Point'; coordinates: [number, number] };
+  distanceKm: number | null;
+  durationMin: number | null;
+}
+
+export interface BasketLine {
+  productId: string;
+  quantity: number;
+  /** false = this store has no price for it (never estimated). */
+  available: boolean;
+  unitPrice?: number;
+  lineTotal?: number;
+  onPromotion?: boolean;
+  regularPrice?: number | null;
+  previousPrice?: number | null;
+  priceDate?: string | null;
+}
+
+export interface StoreBasket {
+  store: BasketStore;
+  /** Set for stores that sell every item (1 = best deal). */
+  rank?: number;
+  itemsAvailable: number;
+  itemsTotal: number;
+  complete: boolean;
+  /** Items only (for incomplete stores: only the items they sell). */
+  subtotal: number;
+  /** Round-trip petrol estimate, with a buyer location. */
+  travelCost: number | null;
+  /** Not in the data (in-store prices): always null. */
+  deliveryFee: null;
+  total: number;
+  diffFromBest?: number;
+  lines: BasketLine[];
+}
+
+export interface BasketItemInfo {
+  productId: string;
+  quantity: number;
+  productName: string;
+  unit?: string;
+  image?: string;
+  /** Printed on a type photo shared with other items (brand, size/variant). */
+  imageLabel?: { title?: string; sub?: string };
+  nonHalal?: boolean;
+  category?: string;
+  categoryEn?: string;
+  /** false when the item is no longer listed (no recent prices). */
+  visible: boolean;
+  /** Compared stores that sell it. */
+  availableAt: number;
+  cheapestPrice: number | null;
+  cheapestStore: BasketStore | null;
+}
+
+export interface BasketComparison {
+  located: boolean;
+  radiusKm: number | null;
+  fuel: FuelAssumptions | null;
+  dataAsOf: string | null;
+  storesCompared: number;
+  storesWithAnyItem: number;
+  items: BasketItemInfo[];
+  missingProductIds: string[];
+  unavailableEverywhere: string[];
+  ranked: StoreBasket[];
+  rankedCount: number;
+  partial: StoreBasket[];
+  partialCount: number;
+  best: StoreBasket | null;
+  summary: {
+    bestTotal: number;
+    bestSubtotal: number;
+    worstTotal: number;
+    savingsVsWorst: number;
+    averageTotal: number;
+    /** Set when another complete store has lower item prices (before petrol). */
+    cheapestItemsStoreId: string | null;
+    cheapestItemsSubtotal: number | null;
+  } | null;
+  deliveryFees: { available: boolean; note: string };
 }

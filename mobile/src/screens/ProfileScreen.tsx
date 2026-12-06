@@ -13,25 +13,27 @@ import { Circle } from 'react-native-svg';
 import FillSvg from '../components/FillSvg';
 import { colors, fontSize, radius, shadow, spacing } from '../theme/theme';
 import { useAuth } from '../context/AuthContext';
+import { useT } from '../i18n';
 
 export default function ProfileScreen({ navigation }: any) {
   const { user, signOut } = useAuth();
+  const t = useT();
   const initial = (user?.fullName || 'U').charAt(0).toUpperCase();
 
   const logout = () =>
-    Alert.alert('Log out', 'Are you sure?', [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Log out', style: 'destructive', onPress: signOut },
+    Alert.alert(t('Log out'), t('Are you sure?'), [
+      { text: t('Cancel'), style: 'cancel' },
+      { text: t('Log out'), style: 'destructive', onPress: signOut },
     ]);
 
   const savedLocation =
     user?.businessLocation?.label ||
-    (user?.businessLocation?.coordinates ? 'Location set' : 'Not set — tap to add');
+    (user?.businessLocation?.coordinates ? t('Location set') : t('Not set — tap to add'));
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
-        <Text style={styles.pageTitle}>Profile</Text>
+        <Text style={styles.pageTitle}>{t('Profile')}</Text>
 
         <View style={styles.head}>
           <FillSvg>
@@ -47,13 +49,13 @@ export default function ProfileScreen({ navigation }: any) {
           </View>
         </View>
 
-        <Text style={styles.groupTitle}>Shopping</Text>
+        <Text style={styles.groupTitle}>{t('Shopping')}</Text>
         <View style={styles.card}>
           <MenuRow
             icon="location"
             tint={colors.primary}
             bg={colors.primaryLight}
-            label="Saved location"
+            label={t('Saved location')}
             value={savedLocation}
             onPress={() => navigation.navigate('BusinessLocation')}
           />
@@ -61,28 +63,45 @@ export default function ProfileScreen({ navigation }: any) {
             icon="scan"
             tint={colors.accentDark}
             bg={colors.accentLight}
-            label="Scan an item"
-            value="Photo or QR label"
+            label={t('Scan an item')}
+            value={t('Photo or QR label')}
             onPress={() => navigation.navigate('Scan')}
           />
           <MenuRow
             icon="map"
             tint={colors.info}
             bg={colors.infoLight}
-            label="Stores near me"
+            label={t('Stores near me')}
             onPress={() => navigation.navigate('Nearby')}
             last
           />
         </View>
 
-        <Text style={styles.groupTitle}>App</Text>
+        {user?.role === 'admin' && (
+          <>
+            <Text style={styles.groupTitle}>{t('Admin')}</Text>
+            <View style={styles.card}>
+              <MenuRow
+                icon="construct"
+                tint={colors.discount}
+                bg={colors.dangerLight}
+                label={t('Manage products')}
+                value={t('Photos, labels, non-halal, hide')}
+                onPress={() => navigation.navigate('AdminProducts')}
+                last
+              />
+            </View>
+          </>
+        )}
+
+        <Text style={styles.groupTitle}>{t('App')}</Text>
         <View style={styles.card}>
           <MenuRow
             icon="settings"
             tint={colors.textSecondary}
             bg={colors.background}
-            label="Settings"
-            value="Distance, travel cost, language"
+            label={t('Settings')}
+            value={t('Distance, travel cost, language')}
             onPress={() => navigation.navigate('Settings')}
             last
           />
@@ -90,11 +109,11 @@ export default function ProfileScreen({ navigation }: any) {
 
         <TouchableOpacity style={styles.logout} onPress={logout}>
           <Ionicons name="log-out-outline" size={20} color={colors.discount} />
-          <Text style={styles.logoutText}>Log Out</Text>
+          <Text style={styles.logoutText}>{t('Log Out')}</Text>
         </TouchableOpacity>
 
         <Text style={styles.footer}>
-          Prices from PriceCatcher, KPDN (data.gov.my){'\n'}BijakBeli · v1.0.0
+          {t('Prices from PriceCatcher, KPDN (data.gov.my)')}{'\n'}BijakBeli · v1.0.0
         </Text>
       </ScrollView>
     </SafeAreaView>

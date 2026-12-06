@@ -20,11 +20,13 @@ import StoreCard from '../components/StoreCard';
 import EmptyState from '../components/EmptyState';
 import RadiusChips, { useRadiusKm, widerRadius } from '../components/RadiusChips';
 import { setPref } from '../utils/prefs';
+import { useT } from '../i18n';
 
 const FALLBACK = { lat: 1.8548, lng: 102.9358 };
 
 export default function NearbyStoresScreen({ navigation }: any) {
   const { origin, refreshGps, originMode, setOriginMode, gpsLoading } = useLocation();
+  const t = useT();
   const [flyKey, setFlyKey] = useState(0);
   const [view, setView] = useState<'list' | 'map'>('list');
   const [stores, setStores] = useState<Store[]>([]);
@@ -97,7 +99,7 @@ export default function NearbyStoresScreen({ navigation }: any) {
         kind: 'store',
         id: st._id,
         name: st.storeName,
-        sub: st.distanceKm != null ? `${st.distanceKm} km away` : 'Store',
+        sub: st.distanceKm != null ? t('{km} km away', { km: st.distanceKm }) : t('Store'),
         lat: st.location.coordinates[1],
         lng: st.location.coordinates[0],
       });
@@ -108,7 +110,7 @@ export default function NearbyStoresScreen({ navigation }: any) {
         kind: 'mall',
         id: m.placeId,
         name: m.name,
-        sub: `Mall · ${m.distanceKm} km away`,
+        sub: `${t('Mall')} · ${t('{km} km away', { km: m.distanceKm })}`,
         lat: m.lat,
         lng: m.lng,
       });
@@ -119,9 +121,9 @@ export default function NearbyStoresScreen({ navigation }: any) {
     <SafeAreaView style={styles.safe} edges={['top']}>
       <View style={styles.header}>
         <View style={{ flex: 1 }}>
-          <Text style={styles.title} numberOfLines={1}>Stores Near You</Text>
+          <Text style={styles.title} numberOfLines={1}>{t('Stores Near You')}</Text>
           <Text style={styles.subtitle}>
-            {origin ? (originMode === 'gps' ? 'From your current location' : 'From your saved location') : 'Location is off'}
+            {origin ? (originMode === 'gps' ? t('From your current location') : t('From your saved location')) : t('Location is off')}
           </Text>
         </View>
         <TouchableOpacity style={styles.relocateBtn} onPress={relocate} disabled={gpsLoading}>
@@ -137,7 +139,7 @@ export default function NearbyStoresScreen({ navigation }: any) {
               key={v}
               style={[styles.toggleBtn, view === v && styles.toggleActive]}
               onPress={() => setView(v)}
-              accessibilityLabel={v === 'list' ? 'List view' : 'Map view'}
+              accessibilityLabel={v === 'list' ? t('List view') : t('Map view')}
             >
               <Ionicons
                 name={v === 'list' ? 'list' : 'map'}
@@ -145,7 +147,7 @@ export default function NearbyStoresScreen({ navigation }: any) {
                 color={view === v ? colors.primary : colors.textSecondary}
               />
               <Text style={[styles.toggleText, view === v && styles.toggleTextOn]}>
-                {v === 'list' ? 'List' : 'Map'}
+                {v === 'list' ? t('List') : t('Map')}
               </Text>
             </TouchableOpacity>
           ))}
@@ -156,9 +158,9 @@ export default function NearbyStoresScreen({ navigation }: any) {
       </View>
 
       {!origin ? (
-        <EmptyState icon="location-outline" title="Location off" body="Enable location to see stores near you.">
+        <EmptyState icon="location-outline" title={t('Location off')} body={t('Enable location to see stores near you.')}>
           <TouchableOpacity style={[commonStyles.primaryButton, { marginTop: spacing.md, paddingHorizontal: spacing.xl }]} onPress={load}>
-            <Text style={commonStyles.primaryButtonText}>Enable</Text>
+            <Text style={commonStyles.primaryButtonText}>{t('Enable')}</Text>
           </TouchableOpacity>
         </EmptyState>
       ) : loading ? (
@@ -185,7 +187,7 @@ export default function NearbyStoresScreen({ navigation }: any) {
                 style={styles.sheetBtnGhost}
                 onPress={() => navigation.navigate('StoreProfile', { id: selected.id })}
               >
-                <Text style={styles.sheetBtnGhostText}>Details</Text>
+                <Text style={styles.sheetBtnGhostText}>{t('Details')}</Text>
               </TouchableOpacity>
             )}
             <TouchableOpacity
@@ -213,22 +215,22 @@ export default function NearbyStoresScreen({ navigation }: any) {
           ListHeaderComponent={
             stores.length ? (
               <Text style={styles.count}>
-                {stores.length} {stores.length === 1 ? 'store' : 'stores'} within {radiusKm} km
+                {t(stores.length === 1 ? '{n} store within {km} km' : '{n} stores within {km} km', { n: stores.length, km: radiusKm })}
               </Text>
             ) : null
           }
           ListEmptyComponent={
             <EmptyState
               icon="storefront-outline"
-              title={`No stores within ${radiusKm} km`}
-              body={wider ? 'Try a wider distance to see more stores.' : undefined}
+              title={t('No stores within {km} km', { km: radiusKm })}
+              body={wider ? t('Try a wider distance to see more stores.') : undefined}
             >
               {wider && (
                 <TouchableOpacity
                   style={[commonStyles.primaryButton, { marginTop: spacing.md, paddingHorizontal: spacing.xl }]}
                   onPress={() => setPref('radiusKm', wider)}
                 >
-                  <Text style={commonStyles.primaryButtonText}>Show stores within {wider} km</Text>
+                  <Text style={commonStyles.primaryButtonText}>{t('Show stores within {km} km', { km: wider })}</Text>
                 </TouchableOpacity>
               )}
             </EmptyState>

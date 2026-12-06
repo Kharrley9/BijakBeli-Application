@@ -20,12 +20,18 @@ import DistanceBadge from '../components/DistanceBadge';
 import OriginToggle from '../components/OriginToggle';
 import BrandAvatar from '../components/BrandAvatar';
 import EmptyState from '../components/EmptyState';
+import NonHalalBadge from '../components/NonHalalBadge';
+import AddToCartButton from '../components/AddToCartButton';
+import ProductImage from '../components/ProductImage';
+import CartHeaderButton from '../components/CartHeaderButton';
 import { OutsideRadiusNotice, useRadiusKm } from '../components/RadiusChips';
 import { imageSource } from '../utils/imageSource';
-import { prettyName, storeCountLabel } from '../utils/format';
+import { prettyName, prettyUnit, storeCountLabel } from '../utils/format';
+import { useT, dateLocale } from '../i18n';
 
 export default function ProductDetailScreen({ route, navigation }: any) {
   const { id } = route.params || {};
+  const t = useT();
   const { origin, originParams } = useLocation();
   const [data, setData]                 = useState<ProductDetail | null>(null);
   const [loading, setLoading]           = useState(true);
@@ -79,7 +85,7 @@ export default function ProductDetailScreen({ route, navigation }: any) {
   if (loading) {
     return (
       <View style={styles.safe}>
-        <AppHeader title="Product Details" />
+        <AppHeader title={t('Product Details')} />
         <ActivityIndicator size="large" color={colors.primary} style={{ marginTop: spacing.xxl }} />
       </View>
     );
@@ -87,8 +93,8 @@ export default function ProductDetailScreen({ route, navigation }: any) {
   if (!data) {
     return (
       <View style={styles.safe}>
-        <AppHeader title="Product Details" />
-        <EmptyState icon="leaf-outline" title="Product not found" body="It may no longer have price data." />
+        <AppHeader title={t('Product Details')} />
+        <EmptyState icon="leaf-outline" title={t('Product not found')} body={t('It may no longer have price data.')} />
       </View>
     );
   }
@@ -103,39 +109,42 @@ export default function ProductDetailScreen({ route, navigation }: any) {
 
   return (
     <View style={styles.safe}>
-      <AppHeader title="Product Details" />
+      <AppHeader title={t('Product Details')} right={<CartHeaderButton />} />
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
         {/* ── Photo ── */}
         <View style={styles.hero}>
-          {product.image ? (
-            <Image source={imageSource(product.image)} style={styles.heroImg} />
-          ) : (
-            <Ionicons name="leaf-outline" size={52} color={colors.primary} />
-          )}
+          <ProductImage
+            uri={product.image}
+            label={(product as any).imageLabel}
+            width="100%"
+            height={200}
+            icon="leaf-outline"
+          />
         </View>
-        {!!product.image && !!product.imageCredit && (
+        {!!product.image && !!(product.imageCredit?.author || product.imageCredit?.license) && (
           <Text
             style={styles.photoCredit}
             numberOfLines={1}
             onPress={() => product.imageCredit?.sourceUrl && Linking.openURL(product.imageCredit.sourceUrl)}
           >
-            Photo: {product.imageCredit.author || 'Wikimedia Commons'}
+            {t('Photo:')} {product.imageCredit.author || 'Wikimedia Commons'}
             {product.imageCredit.license ? `, ${product.imageCredit.license}` : ''} · Wikimedia Commons
           </Text>
         )}
 
         {/* ── Name + lowest price ── */}
         <View style={styles.card}>
+          {(product as any).nonHalal && <NonHalalBadge style={{ marginBottom: 6 }} />}
           <Text style={styles.name}>{prettyName(product.productName)}</Text>
           <View style={styles.subRow}>
             {brand && <BrandAvatar brandName={brand} size={20} style={{ marginRight: spacing.xs }} />}
-            <Text style={styles.sub}>{[brand, product.unit && `per ${product.unit}`].filter(Boolean).join(' · ')}</Text>
+            <Text style={styles.sub}>{[brand, product.unit && t('per {unit}', { unit: prettyUnit(product.unit) })].filter(Boolean).join(' · ')}</Text>
           </View>
 
           <View style={styles.priceBox}>
             <View style={{ flex: 1 }}>
               <Text style={styles.priceLabel}>
-                {nearby ? `Lowest within ${data.nearbyRadiusKm} km` : 'Lowest price'}
+                {nearby ? t('Lowest within {km} km', { km: data.nearbyRadiusKm }) : t('Lowest price')}
               </Text>
               <Text style={styles.priceBig}>
                 RM{data.lowestPrice != null ? data.lowestPrice.toFixed(2) : '—'}
@@ -156,8 +165,8 @@ export default function ProductDetailScreen({ route, navigation }: any) {
                 <Ionicons name="trophy" size={14} color={colors.accentDark} />
               </View>
               <Text style={styles.nationalText}>
-                Lowest in Malaysia: <Text style={styles.nationalPrice}>RM{lowestNational.price?.toFixed(2)}</Text>
-                {lowestNational.store?.storeName ? ` at ${lowestNational.store.storeName}` : ''}
+                {t('Lowest in Malaysia:')} <Text style={styles.nationalPrice}>RM{lowestNational.price?.toFixed(2)}</Text>
+                {lowestNational.store?.storeName ? ` ${t('at {store}', { store: lowestNational.store.storeName })}` : ''}
                 {lowestNational.store?.state ? `, ${lowestNational.store.state}` : ''}
               </Text>
             </View>
@@ -168,9 +177,9 @@ export default function ProductDetailScreen({ route, navigation }: any) {
           <OriginToggle />
           <View style={styles.sectionRow}>
             <Text style={styles.section}>
-              {located ? `Prices within ${data.nearbyRadiusKm ?? radiusKm} km` : 'Prices at Stores'}
+              {located ? t('Prices within {km} km', { km: data.nearbyRadiusKm ?? radiusKm }) : t('Prices at Stores')}
             </Text>
-            {rows.length > 0 && <Text style={styles.sectionHint}>Nearest first</Text>}
+            {rows.length > 0 && <Text style={styles.sectionHint}>{t('Nearest first')}</Text>}
           </View>
           {located && rows.length === 0 ? (
             <OutsideRadiusNotice radiusKm={data.nearbyRadiusKm ?? radiusKm} nearestBeyond={data.nearestBeyond} />
@@ -191,9 +200,9 @@ export default function ProductDetailScreen({ route, navigation }: any) {
                     {r.store.distanceKm != null && (
                       <DistanceBadge distanceKm={r.store.distanceKm} durationMin={r.store.durationMin} compact />
                     )}
-                    {r.isLowestPrice && <Badge text="Cheapest" icon="pricetag" />}
-                    {r.isNearest && <Badge text="Nearest" icon="navigate" color={colors.info} bg={colors.infoLight} />}
-                    {r.isBestValue && <Badge text="Best value" icon="star" color={colors.accentDark} bg={colors.accentLight} />}
+                    {r.isLowestPrice && <Badge text={t('Cheapest')} icon="pricetag" />}
+                    {r.isNearest && <Badge text={t('Nearest')} icon="navigate" color={colors.info} bg={colors.infoLight} />}
+                    {r.isBestValue && <Badge text={t('Best value')} icon="star" color={colors.accentDark} bg={colors.accentLight} />}
                   </View>
                 </View>
                 <View style={styles.priceCol}>
@@ -204,7 +213,7 @@ export default function ProductDetailScreen({ route, navigation }: any) {
                     RM{r.effectivePrice.toFixed(2)}
                   </Text>
                   {r.travelCost != null && (
-                    <Text style={styles.fuel}>+RM{r.travelCost.toFixed(2)} petrol</Text>
+                    <Text style={styles.fuel}>{t('+RM{amount} petrol', { amount: r.travelCost.toFixed(2) })}</Text>
                   )}
                 </View>
                 <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
@@ -227,29 +236,31 @@ export default function ProductDetailScreen({ route, navigation }: any) {
         />
 
         <Text style={styles.source}>
-          Prices: PriceCatcher, KPDN (data.gov.my)
-          {data.dataAsOf ? `, as of ${new Date(data.dataAsOf).toLocaleDateString('en-MY', { day: 'numeric', month: 'short', year: 'numeric' })}` : ''}
-          . Prices may differ in store.
+          {t('Prices: PriceCatcher, KPDN (data.gov.my)')}
+          {data.dataAsOf ? `, ${t('as of {date}', { date: new Date(data.dataAsOf).toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short', year: 'numeric' }) })}` : ''}
+          . {t('Prices may differ in store.')}
         </Text>
       </ScrollView>
 
       <View style={styles.actions}>
-        <TouchableOpacity
-          style={styles.reportBtn}
-          onPress={() => navigation.navigate('ReportPrice', {
-            productId: id,
-            productName: data?.product?.productName,
-          })}
-        >
-          <Ionicons name="megaphone-outline" size={18} color={colors.primary} />
-          <Text style={styles.reportText}>JOM Kongsi</Text>
-        </TouchableOpacity>
+        <AddToCartButton
+          variant="full"
+          product={{
+            _id: String(product._id),
+            productName: product.productName,
+            unit: product.unit,
+            image: product.image,
+            imageLabel: (product as any).imageLabel,
+            nonHalal: (product as any).nonHalal,
+          }}
+          style={{ flex: 1 }}
+        />
         <TouchableOpacity
           style={styles.compareBtn}
           onPress={() => navigation.navigate('PriceComparison', { productId: id })}
         >
           <Ionicons name="swap-horizontal" size={18} color={colors.white} />
-          <Text style={styles.compareText}>Compare Prices</Text>
+          <Text style={styles.compareText}>{t('Compare Prices')}</Text>
         </TouchableOpacity>
       </View>
     </View>
@@ -271,6 +282,7 @@ function branchOf(store: { storeName: string; mallName?: string; city?: string }
  * to a nearer store after the round trip, so spell out both when they differ.
  */
 function BestValueCard({ data }: { data: ProductDetail }) {
+  const t = useT();
   const best = data.stores.find((s) => s.isBestValue);
   if (!best || best.totalCost == null || best.travelCost == null) return null;
 
@@ -291,7 +303,7 @@ function BestValueCard({ data }: { data: ProductDetail }) {
           <Ionicons name="car-sport" size={16} color={colors.white} />
         </View>
         <View style={{ flex: 1 }}>
-          <Text style={styles.valueTitle}>Best value incl. petrol</Text>
+          <Text style={styles.valueTitle}>{t('Best value incl. petrol')}</Text>
           <Text style={styles.valueStore} numberOfLines={1}>
             {best.store.mallName || best.store.storeName}
           </Text>
@@ -299,19 +311,25 @@ function BestValueCard({ data }: { data: ProductDetail }) {
         <Text style={styles.valueTotal}>RM{best.totalCost.toFixed(2)}</Text>
       </View>
       <Text style={styles.valueLine}>
-        Item RM{best.effectivePrice.toFixed(2)} + petrol RM{best.travelCost.toFixed(2)}
+        {t('Item RM{item} + petrol RM{petrol}', { item: best.effectivePrice.toFixed(2), petrol: best.travelCost.toFixed(2) })}
       </Text>
       {differs && (
         <Text style={styles.valueLine}>
-          The cheapest item ({cheapest!.store.mallName || cheapest!.store.storeName}, RM{cheapest!.effectivePrice.toFixed(2)})
-          comes to RM{cheapest!.totalCost!.toFixed(2)} after the trip, so you save RM
-          {(cheapest!.totalCost! - best.totalCost).toFixed(2)} here.
+          {t('The cheapest item ({store}, RM{price}) comes to RM{total} after the trip, so you save RM{save} here.', {
+            store: cheapest!.store.mallName || cheapest!.store.storeName,
+            price: cheapest!.effectivePrice.toFixed(2),
+            total: cheapest!.totalCost!.toFixed(2),
+            save: (cheapest!.totalCost! - best.totalCost).toFixed(2),
+          })}
         </Text>
       )}
       {fuel && (
         <Text style={styles.valueNote}>
-          Round trip by {fuel.vehicle}, {fuel.litresPer100Km} L/100 km, RON95 RM
-          {fuel.fuelPriceRm.toFixed(2)}/L. Change vehicle in Settings.
+          {t('Round trip by {vehicle}, {l} L/100 km, RON95 RM{fuel}/L. Change vehicle in Settings.', {
+            vehicle: t(fuel.vehicle),
+            l: fuel.litresPer100Km,
+            fuel: fuel.fuelPriceRm.toFixed(2),
+          })}
         </Text>
       )}
     </View>
@@ -346,7 +364,7 @@ interface TrendPoint {
 }
 
 const shortDate = (d: string) =>
-  new Date(`${d}T00:00:00`).toLocaleDateString('en-MY', { day: 'numeric', month: 'short' });
+  new Date(`${d}T00:00:00`).toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short' });
 
 /**
  * Daily median price (real PriceCatcher observations) as a bar chart, with the
@@ -354,6 +372,7 @@ const shortDate = (d: string) =>
  * small movements are still visible; the RM range is printed beside it.
  */
 function PriceTrendSection({ points, region }: { points: TrendPoint[]; region: string }) {
+  const t = useT();
   if (points.length < 2) return null;
   const medians = points.map((p) => p.price);
   const lo = Math.min(...medians);
@@ -370,17 +389,17 @@ function PriceTrendSection({ points, region }: { points: TrendPoint[]; region: s
   return (
     <View style={styles.card}>
       <View style={styles.sectionRow}>
-        <Text style={styles.section}>Price Trend</Text>
-        <Text style={styles.sectionHint}>{region} · 30 days</Text>
+        <Text style={styles.section}>{t('Price Trend')}</Text>
+        <Text style={styles.sectionHint}>{region} · {t('30 days')}</Text>
       </View>
       <View style={styles.trendSummary}>
         <Text style={styles.trendNow}>RM{last.toFixed(2)}</Text>
         <View style={[styles.trendPill, { backgroundColor: toneBg }]}>
           <Text style={[styles.trendChange, { color: tone }]}>
-            {steady ? 'Steady' : `${up ? '▲' : '▼'} ${Math.abs(changePct).toFixed(1)}%`}
+            {steady ? t('Steady') : `${up ? '▲' : '▼'} ${Math.abs(changePct).toFixed(1)}%`}
           </Text>
         </View>
-        <Text style={styles.trendSince}>since {shortDate(points[0].date)}</Text>
+        <Text style={styles.trendSince}>{t('since {date}', { date: shortDate(points[0].date) })}</Text>
       </View>
       <View style={styles.trendChart}>
         {points.map((p) => (
@@ -398,7 +417,7 @@ function PriceTrendSection({ points, region }: { points: TrendPoint[]; region: s
       <View style={styles.trendAxis}>
         <Text style={styles.trendAxisText}>{shortDate(points[0].date)}</Text>
         <Text style={styles.trendAxisText}>
-          median RM{lo.toFixed(2)} – RM{hi.toFixed(2)}
+          {t('median RM{lo} – RM{hi}', { lo: lo.toFixed(2), hi: hi.toFixed(2) })}
         </Text>
         <Text style={styles.trendAxisText}>{shortDate(points[points.length - 1].date)}</Text>
       </View>
@@ -415,13 +434,14 @@ function CommunityReportsSection({
   loading: boolean;
   onAdd: () => void;
 }) {
+  const t = useT();
   return (
     <View style={styles.card}>
       <View style={styles.sectionRow}>
-        <Text style={styles.section}>Community Reports</Text>
+        <Text style={styles.section}>{t('Community Reports')}</Text>
         <TouchableOpacity onPress={onAdd} style={styles.addBtn}>
-          <Ionicons name="add" size={14} color={colors.primary} />
-          <Text style={styles.addBtnText}>Add Report</Text>
+          <Ionicons name="megaphone-outline" size={13} color={colors.primary} />
+          <Text style={styles.addBtnText}>JOM Kongsi</Text>
         </TouchableOpacity>
       </View>
       {loading ? (
@@ -429,15 +449,15 @@ function CommunityReportsSection({
       ) : reports.length === 0 ? (
         <View style={styles.noReports}>
           <Ionicons name="chatbubbles-outline" size={22} color={colors.textMuted} />
-          <Text style={styles.noReportsText}>No verified reports yet. Be the first to share a price!</Text>
+          <Text style={styles.noReportsText}>{t('No verified reports yet. Be the first to share a price!')}</Text>
         </View>
       ) : (
         reports.map((r: any) => (
           <View key={r._id} style={styles.reportRow}>
             <View style={{ flex: 1 }}>
-              <Text style={styles.reportStore}>{r.storeId?.storeName || 'Unknown store'}</Text>
+              <Text style={styles.reportStore}>{r.storeId?.storeName || t('Unknown store')}</Text>
               <Text style={styles.reportMeta}>
-                {r.storeId?.city} · {new Date(r.createdAt).toLocaleDateString()}
+                {r.storeId?.city} · {new Date(r.createdAt).toLocaleDateString(dateLocale())}
                 {r.isPromo ? ' · 🏷️ Promo' : ''}
               </Text>
               {r.promoDescription ? <Text style={styles.reportPromo}>{r.promoDescription}</Text> : null}
@@ -649,15 +669,4 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primary,
   },
   compareText: { color: colors.white, fontWeight: '800', fontSize: fontSize.md },
-  reportBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.xs,
-    minHeight: 50,
-    paddingHorizontal: spacing.lg,
-    borderRadius: radius.md,
-    backgroundColor: colors.primaryLight,
-  },
-  reportText: { color: colors.primary, fontWeight: '800', fontSize: fontSize.sm },
 });

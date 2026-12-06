@@ -16,6 +16,23 @@ function withOrigin(params: Record<string, any>, origin: Origin) {
   return params;
 }
 
+/** Prices a whole cart at every store (POST /api/cart/compare). */
+export const cartService = {
+  compare: (items: { productId: string; quantity: number }[], origin?: Origin) =>
+    api.post('/cart/compare', { items, ...withOrigin({}, origin) }),
+};
+
+/** In-app admin (admin accounts only): product photos, labels, non-halal tag, visibility. */
+export const adminService = {
+  products: (params: { q?: string; filter?: AdminFilter } = {}) => api.get('/admin/products', { params }),
+  update: (id: string, body: { imageLabel?: { title: string; sub?: string } | null; nonHalal?: boolean; hidden?: boolean }) =>
+    api.put(`/admin/products/${id}`, body),
+  /** base64 JPEG from the phone; the server squares and shrinks it */
+  setPhoto: (id: string, image: string) => api.post(`/admin/products/${id}/photo`, { image }, { timeout: 60000 }),
+  restorePhoto: (id: string) => api.delete(`/admin/products/${id}/photo`),
+};
+export type AdminFilter = 'all' | 'needs' | 'admin' | 'hidden';
+
 export const categoryService = {
   getAll: () => api.get('/categories'),
 };
@@ -25,8 +42,11 @@ export const productService = {
   list: (
     params: {
       categoryId?: string;
+      /** PriceCatcher item group key ("BARANGAN KERING"): every category in it */
+      group?: string;
       q?: string;
-      sort?: 'price_asc' | 'nearest' | '-createdAt';
+      /** daily = shoppers' daily picks: everyday items furthest below their usual price */
+      sort?: 'price_asc' | 'nearest' | '-createdAt' | 'daily';
       page?: number;
       limit?: number;
     },

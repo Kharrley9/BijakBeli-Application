@@ -6,6 +6,7 @@ import { productService } from '../services/dataService';
 import AppHeader from '../components/AppHeader';
 import SearchBar from '../components/SearchBar';
 import { prettyName } from '../utils/format';
+import { useT } from '../i18n';
 
 type Item = { _id: string; productName: string; unit: string; categoryId?: { categoryName?: string } | string };
 
@@ -16,6 +17,7 @@ type Item = { _id: string; productName: string; unit: string; categoryId?: { cat
  */
 export default function LinkBarcodeScreen({ route, navigation }: any) {
   const { code, kind, currentProductId } = route.params || {};
+  const t = useT();
   const [q, setQ] = useState('');
   const [items, setItems] = useState<Item[]>([]);
   const [loading, setLoading] = useState(true);
@@ -42,10 +44,10 @@ export default function LinkBarcodeScreen({ route, navigation }: any) {
   }, [q]);
 
   const link = (item: Item) => {
-    Alert.alert('Link this barcode?', `${item.productName} (${item.unit})`, [
-      { text: 'Cancel', style: 'cancel' },
+    Alert.alert(t('Link this barcode?'), `${item.productName} (${item.unit})`, [
+      { text: t('Cancel'), style: 'cancel' },
       {
-        text: 'Link',
+        text: t('Link'),
         onPress: async () => {
           setSaving(true);
           try {
@@ -59,7 +61,7 @@ export default function LinkBarcodeScreen({ route, navigation }: any) {
             });
           } catch (e: any) {
             setSaving(false);
-            Alert.alert('Could not link', e?.message || 'Please try again.');
+            Alert.alert(t('Could not link'), e?.message || t('Please try again.'));
           }
         },
       },
@@ -68,7 +70,7 @@ export default function LinkBarcodeScreen({ route, navigation }: any) {
 
   return (
     <View style={styles.safe}>
-      <AppHeader title={currentProductId ? 'Change item' : 'New barcode'} />
+      <AppHeader title={currentProductId ? t('Change item') : t('New barcode')} />
       <View style={styles.intro}>
         <View style={styles.codeRow}>
           <Ionicons name="barcode-outline" size={22} color={colors.primaryDark} />
@@ -76,17 +78,17 @@ export default function LinkBarcodeScreen({ route, navigation }: any) {
         </View>
         <Text style={styles.introText}>
           {currentProductId
-            ? 'Pick the item this barcode really belongs to.'
-            : "This barcode isn't in BijakBeli yet. Pick the item it belongs to — after that, anyone who scans it sees the prices straight away."}
+            ? t('Pick the item this barcode really belongs to.')
+            : t("This barcode isn't in BijakBeli yet. Pick the item it belongs to — after that, anyone who scans it sees the prices straight away.")}
         </Text>
         {kind === 'weighed' && (
           <Text style={styles.note}>
-            Store scale label: only the item part is saved, so other packs with a different weight or price still match.
+            {t('Store scale label: only the item part is saved, so other packs with a different weight or price still match.')}
           </Text>
         )}
       </View>
 
-      <SearchBar value={q} onChangeText={setQ} placeholder="Search item, e.g. tomato, ayam" style={styles.search} />
+      <SearchBar value={q} onChangeText={setQ} placeholder={t('Search item, e.g. tomato, ayam')} style={styles.search} />
 
       {loading ? (
         <ActivityIndicator size="large" color={colors.primary} style={{ marginTop: spacing.xl }} />
@@ -110,14 +112,14 @@ export default function LinkBarcodeScreen({ route, navigation }: any) {
                   <Text style={styles.sub}>{[item.unit, category].filter(Boolean).join(' · ')}</Text>
                 </View>
                 {current ? (
-                  <Text style={styles.currentTag}>linked now</Text>
+                  <Text style={styles.currentTag}>{t('linked now')}</Text>
                 ) : (
                   <Ionicons name="link-outline" size={20} color={colors.primary} />
                 )}
               </TouchableOpacity>
             );
           }}
-          ListEmptyComponent={<Text style={styles.empty}>No item matches "{q}".</Text>}
+          ListEmptyComponent={<Text style={styles.empty}>{t('No item matches "{q}".', { q })}</Text>}
         />
       )}
       {saving && (

@@ -10,6 +10,7 @@ import {
   KeyboardAvoidingView,
   Platform,
   ScrollView,
+  Image,
   Animated,
   Dimensions,
   Easing,
@@ -19,6 +20,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { StatusBar } from 'expo-status-bar';
 import { useAuth } from '../context/AuthContext';
 import { colors, shadow } from '../theme/theme';
+import { useT } from '../i18n';
 
 const { width, height } = Dimensions.get('window');
 
@@ -208,6 +210,7 @@ function AnimatedField({
 // ── Main Screen ───────────────────────────────────────────────────────────
 export default function AuthScreen() {
   const { signIn, signUp } = useAuth();
+  const t = useT();
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [fullName, setFullName] = useState('');
   const [email, setEmail]       = useState('');
@@ -261,10 +264,10 @@ export default function AuthScreen() {
 
   const submit = async () => {
     if (!email.trim() || !password) {
-      Alert.alert('Missing info', 'Enter your email and password.'); return;
+      Alert.alert(t('Missing info'), t('Enter your email and password.')); return;
     }
     if (mode === 'register' && !fullName.trim()) {
-      Alert.alert('Missing info', 'Enter your name.'); return;
+      Alert.alert(t('Missing info'), t('Enter your name.')); return;
     }
     setBusy(true);
     try {
@@ -272,8 +275,8 @@ export default function AuthScreen() {
       else await signUp({ fullName: fullName.trim(), email: email.trim(), password });
     } catch (e: any) {
       Alert.alert(
-        mode === 'login' ? 'Login failed' : 'Registration failed',
-        e?.message || 'Please try again.'
+        mode === 'login' ? t('Login failed') : t('Registration failed'),
+        e?.message || t('Please try again.')
       );
     } finally {
       setBusy(false);
@@ -303,11 +306,11 @@ export default function AuthScreen() {
           >
             <View style={styles.logoRow}>
               <View style={styles.logoBadge}>
-                <Ionicons name="pricetags" size={24} color={C.primary} />
+                <Image source={require('../../assets/logo-mark.png')} style={styles.logoMark} resizeMode="contain" />
               </View>
               <Text style={styles.appName}>BijakBeli</Text>
             </View>
-            <Text style={styles.tagline}>Compare prices. Shop smart. Save more.</Text>
+            <Text style={styles.tagline}>{t('Compare prices. Shop smart. Save more.')}</Text>
           </Animated.View>
 
           {/* ── Card ── */}
@@ -330,18 +333,18 @@ export default function AuthScreen() {
                   activeOpacity={0.8}
                 >
                   <Text style={[styles.tabText, mode === m && styles.tabTextActive]}>
-                    {m === 'login' ? 'Log In' : 'Register'}
+                    {m === 'login' ? t('Log In') : t('Register')}
                   </Text>
                 </TouchableOpacity>
               ))}
             </View>
 
             {/* Title */}
-            <Text style={styles.formTitle}>{mode === 'login' ? 'Welcome back 👋' : 'Create account'}</Text>
+            <Text style={styles.formTitle}>{mode === 'login' ? t('Welcome back 👋') : t('Create account')}</Text>
             <Text style={styles.formSub}>
               {mode === 'login'
-                ? 'Log in to continue shopping smart'
-                : 'Join thousands of smart shoppers'}
+                ? t('Log in to continue shopping smart')
+                : t('Join thousands of smart shoppers')}
             </Text>
 
             {/* Fields */}
@@ -349,7 +352,7 @@ export default function AuthScreen() {
               <AnimatedField
                 anim={field1Anim}
                 icon="person-outline"
-                placeholder="Full name"
+                placeholder={t('Full name')}
                 value={fullName}
                 onChangeText={setFullName}
                 autoCapitalize="words"
@@ -358,7 +361,7 @@ export default function AuthScreen() {
             <AnimatedField
               anim={mode === 'register' ? field2Anim : field1Anim}
               icon="mail-outline"
-              placeholder="Email address"
+              placeholder={t('Email address')}
               value={email}
               onChangeText={setEmail}
               keyboardType="email-address"
@@ -366,7 +369,7 @@ export default function AuthScreen() {
             <AnimatedField
               anim={mode === 'register' ? field3Anim : field2Anim}
               icon="lock-closed-outline"
-              placeholder="Password"
+              placeholder={t('Password')}
               value={password}
               onChangeText={setPassword}
               secureTextEntry={!showPw}
@@ -377,7 +380,7 @@ export default function AuthScreen() {
             {mode === 'login' && (
               <Animated.View style={{ opacity: field3Anim, alignItems: 'flex-end', marginBottom: 4 }}>
                 <TouchableOpacity>
-                  <Text style={styles.forgot}>Forgot password?</Text>
+                  <Text style={styles.forgot}>{t('Forgot password?')}</Text>
                 </TouchableOpacity>
               </Animated.View>
             )}
@@ -404,7 +407,7 @@ export default function AuthScreen() {
                 {busy ? (
                   <ActivityIndicator color={C.white} />
                 ) : (
-                  <Text style={styles.btnText}>{mode === 'login' ? 'Log In' : 'Create Account'}</Text>
+                  <Text style={styles.btnText}>{mode === 'login' ? t('Log In') : t('Create Account')}</Text>
                 )}
               </TouchableOpacity>
             </Animated.View>
@@ -412,7 +415,7 @@ export default function AuthScreen() {
             {/* Divider */}
             <Animated.View style={[styles.dividerRow, { opacity: socialAnim }]}>
               <View style={styles.dividerLine} />
-              <Text style={styles.dividerText}>or continue with</Text>
+              <Text style={styles.dividerText}>{t('or continue with')}</Text>
               <View style={styles.dividerLine} />
             </Animated.View>
 
@@ -433,7 +436,7 @@ export default function AuthScreen() {
                 <TouchableOpacity
                   key={icon}
                   style={styles.socialBtn}
-                  onPress={() => Alert.alert('Coming soon', `${label} sign-in is not enabled yet.`)}
+                  onPress={() => Alert.alert(t('Coming soon'), t('{name} sign-in is not enabled yet.', { name: label }))}
                   activeOpacity={0.7}
                 >
                   <Ionicons name={icon as any} size={20} color={C.text} />
@@ -463,6 +466,7 @@ const styles = StyleSheet.create({
   headerWrap:  { alignItems: 'center', marginBottom: 36 },
   logoRow:     { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8 },
   logoBadge:   { width: 44, height: 44, borderRadius: 14, backgroundColor: C.white, alignItems: 'center', justifyContent: 'center' },
+  logoMark:    { width: 32, height: 34 },
   appName:     { fontSize: 32, fontWeight: '900', color: C.white, letterSpacing: 0.5 },
   tagline:     { fontSize: 14, color: 'rgba(255,255,255,0.88)', textAlign: 'center' },
 

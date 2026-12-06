@@ -21,8 +21,14 @@ import { useLanguage } from '../context/LanguageContext';
 import AppHeader from '../components/AppHeader';
 import { formatDuration, formatKm } from '../components/DistanceBadge';
 import EmptyState from '../components/EmptyState';
+import NonHalalBadge from '../components/NonHalalBadge';
+import AddToCartButton from '../components/AddToCartButton';
+import ProductImage from '../components/ProductImage';
+import CartHeaderButton from '../components/CartHeaderButton';
 import { imageSource } from '../utils/imageSource';
-import { prettyName } from '../utils/format';
+import { prettyName, prettyUnit } from '../utils/format';
+import { useT } from '../i18n';
+import { tNow } from '../i18n';
 
 interface CategoryGroup {
   key: string;
@@ -43,7 +49,7 @@ function groupByCategory(products: StoreProductListing[], lang: string): Categor
     const key = p.category || 'Other';
     let g = groups[groups.length - 1];
     if (!g || g.key !== key) {
-      const label = (lang === 'en' && p.categoryEn) || p.category || (lang === 'en' ? 'Other' : 'Lain-lain');
+      const label = (lang === 'en' && p.categoryEn) || p.category || tNow('Other');
       g = { key, label, products: [] };
       groups.push(g);
     }
@@ -56,6 +62,7 @@ export default function StoreProfileScreen({ route, navigation }: any) {
   const { id } = route.params || {};
   const { origin, originParams } = useLocation();
   const { lang } = useLanguage();
+  const t = useT();
   const [store, setStore] = useState<Store | null>(null);
   const [loading, setLoading] = useState(true);
   // null = all categories
@@ -82,7 +89,7 @@ export default function StoreProfileScreen({ route, navigation }: any) {
   if (loading) {
     return (
       <View style={styles.safe}>
-        <AppHeader title="Store" />
+        <AppHeader title={t('Store')} />
         <ActivityIndicator size="large" color={colors.primary} style={{ marginTop: spacing.xxl }} />
       </View>
     );
@@ -90,8 +97,8 @@ export default function StoreProfileScreen({ route, navigation }: any) {
   if (!store) {
     return (
       <View style={styles.safe}>
-        <AppHeader title="Store" />
-        <EmptyState icon="storefront-outline" title="Store not found" />
+        <AppHeader title={t('Store')} />
+        <EmptyState icon="storefront-outline" title={t('Store not found')} />
       </View>
     );
   }
@@ -112,7 +119,7 @@ export default function StoreProfileScreen({ route, navigation }: any) {
 
   return (
     <View style={styles.safe}>
-      <AppHeader title={store.storeName} />
+      <AppHeader title={store.storeName} right={<CartHeaderButton />} />
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
         {/* ── Photo with name ── */}
         <View style={styles.banner}>
@@ -133,7 +140,7 @@ export default function StoreProfileScreen({ route, navigation }: any) {
           {store.photoCredit?.scope === 'chain' && (
             <View style={styles.standIn}>
               <Ionicons name="image-outline" size={11} color="#fff" />
-              <Text style={styles.standInText}>Another {store.storeName} store</Text>
+              <Text style={styles.standInText}>{t('Another {store} store', { store: store.storeName })}</Text>
             </View>
           )}
           <View style={styles.bannerText}>
@@ -150,7 +157,7 @@ export default function StoreProfileScreen({ route, navigation }: any) {
             numberOfLines={1}
             onPress={() => store.photoCredit?.sourceUrl && Linking.openURL(store.photoCredit.sourceUrl)}
           >
-            Photo: {store.photoCredit.author || 'Wikimedia Commons'}
+            {t('Photo:')} {store.photoCredit.author || 'Wikimedia Commons'}
             {store.photoCredit.license ? `, ${store.photoCredit.license}` : ''} · Wikimedia Commons
           </Text>
         )}
@@ -161,12 +168,12 @@ export default function StoreProfileScreen({ route, navigation }: any) {
             <Stat
               icon="navigate"
               value={store.distanceKm != null ? formatKm(store.distanceKm) : '—'}
-              label={store.durationMin != null ? `${formatDuration(store.durationMin)} drive` : 'distance'}
+              label={store.durationMin != null ? t('{time} drive', { time: formatDuration(store.durationMin) }) : t('distance')}
             />
             <View style={styles.statDivider} />
-            <Stat icon="basket" value={String(store.productCount || 0)} label="fresh items" />
+            <Stat icon="basket" value={String(store.productCount || 0)} label={t('items')} />
             <View style={styles.statDivider} />
-            <Stat icon="grid" value={String(groups.length)} label={groups.length === 1 ? 'category' : 'categories'} />
+            <Stat icon="grid" value={String(groups.length)} label={groups.length === 1 ? t('category') : t('categories')} />
           </View>
           {!!store.address && (
             <View style={styles.infoLine}>
@@ -185,12 +192,12 @@ export default function StoreProfileScreen({ route, navigation }: any) {
           <View style={styles.actions}>
             <TouchableOpacity style={styles.actionPrimary} onPress={navigate}>
               <Ionicons name="navigate" size={17} color={colors.white} />
-              <Text style={styles.actionPrimaryText}>Directions</Text>
+              <Text style={styles.actionPrimaryText}>{t('Directions')}</Text>
             </TouchableOpacity>
             {!!store.phone && (
               <TouchableOpacity style={styles.actionGhost} onPress={call}>
                 <Ionicons name="call" size={17} color={colors.primary} />
-                <Text style={styles.actionGhostText}>Call</Text>
+                <Text style={styles.actionGhostText}>{t('Call')}</Text>
               </TouchableOpacity>
             )}
           </View>
@@ -198,10 +205,10 @@ export default function StoreProfileScreen({ route, navigation }: any) {
 
         {/* ── Products by category ── */}
         <Text style={styles.section}>
-          Products {store.productCount ? `(${store.productCount})` : ''}
+          {t('Products')} {store.productCount ? `(${store.productCount})` : ''}
         </Text>
         {groups.length === 0 ? (
-          <EmptyState icon="basket-outline" title="No products listed" body="This store has no recent price data." />
+          <EmptyState icon="basket-outline" title={t('No products listed')} body={t('This store has no recent price data.')} />
         ) : (
           <>
             {groups.length > 1 && (
@@ -211,7 +218,7 @@ export default function StoreProfileScreen({ route, navigation }: any) {
                 contentContainerStyle={styles.chips}
               >
                 {[
-                  { key: null as string | null, label: lang === 'en' ? 'All' : 'Semua', count: store.products?.length || 0 },
+                  { key: null as string | null, label: t('All'), count: store.products?.length || 0 },
                   ...groups.map((g) => ({ key: g.key as string | null, label: g.label, count: g.products.length })),
                 ].map((c) => {
                   const on = c.key === null ? !picked.length : activeCat === c.key;
@@ -245,16 +252,11 @@ export default function StoreProfileScreen({ route, navigation }: any) {
                     onPress={() => navigation.navigate('ProductDetail', { id: p._id })}
                     activeOpacity={0.7}
                   >
-                    <View style={styles.pThumb}>
-                      {p.image ? (
-                        <Image source={imageSource(p.image)} style={{ width: 48, height: 48 }} />
-                      ) : (
-                        <Ionicons name="leaf-outline" size={20} color={colors.primary} />
-                      )}
-                    </View>
+                    <ProductImage uri={p.image} label={p.imageLabel} width={48} height={48} radius={radius.sm} icon="leaf-outline" />
                     <View style={{ flex: 1 }}>
                       <Text style={styles.pName} numberOfLines={2}>{prettyName(p.productName)}</Text>
-                      {!!p.unit && <Text style={styles.pSub}>per {p.unit}</Text>}
+                      {p.nonHalal && <NonHalalBadge small style={{ marginTop: 2 }} />}
+                      {!!p.unit && <Text style={styles.pSub}>{t('per {unit}', { unit: prettyUnit(p.unit) })}</Text>}
                     </View>
                     <View style={{ alignItems: 'flex-end' }}>
                       {p.previousPrice ? (
@@ -262,13 +264,14 @@ export default function StoreProfileScreen({ route, navigation }: any) {
                       ) : null}
                       <Text style={styles.pPrice}>RM{Number(p.price).toFixed(2)}</Text>
                     </View>
+                    <AddToCartButton product={p} />
                   </TouchableOpacity>
                 ))}
               </View>
             ))}
           </>
         )}
-        <Text style={styles.source}>Prices: PriceCatcher, KPDN (data.gov.my)</Text>
+        <Text style={styles.source}>{t('Prices: PriceCatcher, KPDN (data.gov.my)')}</Text>
       </ScrollView>
     </View>
   );

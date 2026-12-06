@@ -5,7 +5,8 @@
  *
  *  - once a day at PRICE_IMPORT_HOUR (Malaysia time) it runs
  *    scripts/importPriceCatcher.js --auto, then scripts/fetchStorePhotos.js
- *    (gives any newly imported store a photo);
+ *    (gives any newly imported store a photo) and scripts/setProductLabels.js
+ *    (labels items that now share a photo);
  *  - when the server starts and the last successful import is older than
  *    CATCH_UP_AFTER_H (the PC was off at the scheduled time), it runs one
  *    shortly after start-up;
@@ -135,6 +136,10 @@ async function runImport(reason) {
 
     const photos = await runScript('fetchStorePhotos.js');
     if (photos.code !== 0) logger.warn(`Store photo refresh failed: ${photos.tail.join(' | ')}`);
+
+    // Items the import just showed may share a photo now: keep the photo labels right
+    const labels = await runScript('setProductLabels.js');
+    if (labels.code !== 0) logger.warn(`Photo labels failed: ${labels.tail.join(' | ')}`);
   } finally {
     running = false;
     // Don't leave "running" behind if something above threw

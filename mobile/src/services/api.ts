@@ -1,6 +1,7 @@
 import axios from 'axios';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { API_URL } from '../constants';
+import { tNow } from '../i18n';
 
 const api = axios.create({
   baseURL: API_URL,
@@ -41,7 +42,10 @@ api.interceptors.response.use(
     } else if (error.request) {
       console.error('Request was made but no response received. Network error or CORS issue.');
     }
-    const message = error.response?.data?.message || 'Something went wrong';
+    // No response at all: the server is off or unreachable (wrong network/IP), not a bad password
+    const message = error.response
+      ? tNow(error.response.data?.message || 'Something went wrong')
+      : tNow("Can't reach the BijakBeli server ({url}). Check that the server is running and your phone is on the same Wi-Fi as the PC.", { url: API_URL });
     return Promise.reject(new Error(message));
   }
 );

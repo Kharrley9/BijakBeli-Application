@@ -5,9 +5,9 @@
  * seeds all ~800+ items into BijakBeli's Products + Categories collections.
  *
  * Usage:
- *   node server/scripts/seedPriceCatcher.js
- *   node server/scripts/seedPriceCatcher.js --dry-run   (no DB writes)
- *   node server/scripts/seedPriceCatcher.js --reset      (drop existing official items first)
+ *   node server/scripts/setup/seedPriceCatcher.js
+ *   node server/scripts/setup/seedPriceCatcher.js --dry-run   (no DB writes)
+ *   node server/scripts/setup/seedPriceCatcher.js --reset      (drop existing official items first)
  */
 
 'use strict';
@@ -17,11 +17,11 @@ const https  = require('https');
 const fs     = require('fs');
 
 // ── Load env ───────────────────────────────────────────────────────────────
-require('dotenv').config({ path: path.join(__dirname, '../.env') });
+require('dotenv').config({ path: path.join(__dirname, '../../.env') });
 
 const mongoose = require('mongoose');
-const Product  = require('../models/Product');
-const Category = require('../models/Category');
+const Product  = require('../../models/Product');
+const Category = require('../../models/Category');
 
 // ── CLI flags ──────────────────────────────────────────────────────────────
 const DRY_RUN = process.argv.includes('--dry-run');
