@@ -25,6 +25,19 @@ exports.login = async (req, res, next) => {
   }
 };
 
+// @desc    Sign in / sign up with Google (ID token from the app)
+// @route   POST /api/auth/google
+// @access  Public
+exports.googleSignIn = async (req, res, next) => {
+  try {
+    const result = await authService.googleSignIn(req.body?.idToken);
+    res.status(200).json({ success: true, data: result });
+  } catch (error) {
+    if (error.statusCode) return res.status(error.statusCode).json({ success: false, message: error.message });
+    next(error);
+  }
+};
+
 // @desc    Get current user
 // @route   GET /api/auth/me
 // @access  Private

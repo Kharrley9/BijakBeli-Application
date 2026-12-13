@@ -8,6 +8,7 @@ import { LocationProvider } from './src/context/LocationContext';
 import { UiFlagsProvider } from './src/context/UiFlagsContext';
 import { LanguageProvider } from './src/context/LanguageContext';
 import { CartProvider } from './src/context/CartContext';
+import { WatchlistProvider } from './src/context/WatchlistContext';
 import AppNavigator from './src/navigation/AppNavigator';
 import { loadPrefs } from './src/utils/prefs';
 
@@ -24,8 +25,10 @@ export default function App() {
           <AuthProvider>
             <LocationProvider>
               <CartProvider>
-                <AppNavigator />
-                <StatusBar style="auto" />
+                <WatchlistProvider>
+                  <AppNavigator />
+                  <StatusBar style="auto" />
+                </WatchlistProvider>
               </CartProvider>
             </LocationProvider>
           </AuthProvider>

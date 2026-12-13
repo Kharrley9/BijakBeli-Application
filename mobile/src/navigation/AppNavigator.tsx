@@ -31,6 +31,9 @@ import CartScreen from '../screens/CartScreen';
 import CartCompareScreen from '../screens/CartCompareScreen';
 import AdminProductsScreen from '../screens/AdminProductsScreen';
 import AdminProductEditScreen from '../screens/AdminProductEditScreen';
+import WatchlistScreen from '../screens/WatchlistScreen';
+import BasicBasketScreen from '../screens/BasicBasketScreen';
+import PriceDropsScreen from '../screens/PriceDropsScreen';
 import { useCart } from '../context/CartContext';
 import { useT } from '../i18n';
 
@@ -132,6 +135,9 @@ export default function AppNavigator() {
             <RootStack.Screen name="CartCompare" component={CartCompareScreen} />
             <RootStack.Screen name="AdminProducts" component={AdminProductsScreen} />
             <RootStack.Screen name="AdminProductEdit" component={AdminProductEditScreen} />
+            <RootStack.Screen name="Watchlist" component={WatchlistScreen} />
+            <RootStack.Screen name="BasicBasket" component={BasicBasketScreen} />
+            <RootStack.Screen name="PriceDrops" component={PriceDropsScreen} />
           </>
         )}
       </RootStack.Navigator>

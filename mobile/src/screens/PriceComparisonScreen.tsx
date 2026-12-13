@@ -220,7 +220,7 @@ export default function PriceComparisonScreen({ route, navigation }: any) {
 
           {comparisons.length > 0 && (
             <Text style={styles.source}>
-              {t('Prices: PriceCatcher, KPDN (data.gov.my). Petrol is an estimate.')}
+              {t('Prices: KPDN (data.gov.my). Petrol is an estimate.')}
             </Text>
           )}
         </ScrollView>

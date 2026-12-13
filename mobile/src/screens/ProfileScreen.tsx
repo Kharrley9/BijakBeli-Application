@@ -13,11 +13,13 @@ import { Circle } from 'react-native-svg';
 import FillSvg from '../components/FillSvg';
 import { colors, fontSize, radius, shadow, spacing } from '../theme/theme';
 import { useAuth } from '../context/AuthContext';
+import { useWatchlist } from '../context/WatchlistContext';
 import { useT } from '../i18n';
 
 export default function ProfileScreen({ navigation }: any) {
   const { user, signOut } = useAuth();
   const t = useT();
+  const watchCount = useWatchlist().items.length;
   const initial = (user?.fullName || 'U').charAt(0).toUpperCase();
 
   const logout = () =>
@@ -51,6 +53,22 @@ export default function ProfileScreen({ navigation }: any) {
 
         <Text style={styles.groupTitle}>{t('Shopping')}</Text>
         <View style={styles.card}>
+          <MenuRow
+            icon="heart"
+            tint={colors.discount}
+            bg={colors.dangerLight}
+            label={t('Price Watch')}
+            value={watchCount ? t('{n} items', { n: watchCount }) : undefined}
+            onPress={() => navigation.navigate('Watchlist')}
+          />
+          <MenuRow
+            icon="basket"
+            tint={colors.accentDark}
+            bg={colors.accentLight}
+            label={t('Basic Basket')}
+            value={t('Basic kitchen items in one tap')}
+            onPress={() => navigation.navigate('BasicBasket')}
+          />
           <MenuRow
             icon="location"
             tint={colors.primary}
@@ -113,7 +131,7 @@ export default function ProfileScreen({ navigation }: any) {
         </TouchableOpacity>
 
         <Text style={styles.footer}>
-          {t('Prices from PriceCatcher, KPDN (data.gov.my)')}{'\n'}BijakBeli · v1.0.0
+          {t('Prices from KPDN (data.gov.my)')}{'\n'}BijakBeli · v1.0.0
         </Text>
       </ScrollView>
     </SafeAreaView>

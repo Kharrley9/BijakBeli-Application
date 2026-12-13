@@ -42,9 +42,15 @@ import StoreCard from '../components/StoreCard';
 import { prettyName, storeCountLabel } from '../utils/format';
 import { useT } from '../i18n';
 import SavingBadge from '../components/SavingBadge';
+import { PriceDropCard, PriceDrop } from '../components/PriceDropCard';
+import { useWatchlist, priceChange } from '../context/WatchlistContext';
+import { useCart } from '../context/CartContext';
+import { setPref, usePref } from '../utils/prefs';
+import { rm } from '../utils/format';
 
 const { width: SCREEN_W } = Dimensions.get('window');
 const CARD_W = (SCREEN_W - spacing.lg * 2 - spacing.md) / 2;
+const DROP_W = Math.min(156, SCREEN_W * 0.4);
 
 export default function HomeScreen({ navigation }: any) {
   const { user } = useAuth();
@@ -57,6 +63,12 @@ export default function HomeScreen({ navigation }: any) {
   const [nearby, setNearby]       = useState<any[]>([]);
   const [malls, setMalls]         = useState<any[]>([]);
   const [refreshing, setRefreshing] = useState(false);
+  const [drops, setDrops]         = useState<PriceDrop[]>([]);
+  const [watchLive, setWatchLive] = useState<Map<string, any>>(new Map());
+  const watch = useWatchlist();
+  const { count: cartCount } = useCart();
+  const howToDismissed = usePref('howToDismissed');
+  const watchIds = watch.items.map((w) => w.productId).join(',');
   const radiusKm = useRadiusKm();
 
   const load = useCallback(async () => {
@@ -64,8 +76,25 @@ export default function HomeScreen({ navigation }: any) {
     // their usual price, priced within the buyer's radius when we know where they are
     try {
       const r: any = await productService.list({ sort: 'daily', limit: 10 }, origin);
-      setProducts((r?.data?.products || r?.products || []).slice(0, 10));
+      setProducts((r?.data?.products || r?.products || []).slice(0, 6));
     } catch {}
+
+    // Prices down this week (national median)
+    try {
+      const r: any = await productService.priceDrops(10);
+      setDrops(r?.data?.drops || []);
+    } catch {}
+
+    // Today's prices of watched items, to spot the ones that got cheaper
+    if (watchIds) {
+      try {
+        const r: any = await productService.byIds(watchIds.split(','), origin);
+        const list: any[] = r?.data?.products || r?.products || [];
+        setWatchLive(new Map(list.map((p) => [String(p._id), p])));
+      } catch {}
+    } else {
+      setWatchLive(new Map());
+    }
 
     // Stores near me
     if (origin) {
@@ -89,7 +118,7 @@ export default function HomeScreen({ navigation }: any) {
     } else {
       setMalls([]);
     }
-  }, [user?.preferredState, origin?.lat, origin?.lng, radiusKm]);
+  }, [user?.preferredState, origin?.lat, origin?.lng, radiusKm, watchIds]);
 
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
@@ -105,6 +134,12 @@ export default function HomeScreen({ navigation }: any) {
     : origin ? (user?.preferredState || t('Near you')) : t('Add your location first');
   const firstName = (user?.fullName || '').trim().split(/\s+/)[0];
   const initial = (firstName || 'U').charAt(0).toUpperCase();
+
+  // Watched items that are cheaper now than when saved
+  const watchDrops = watch.items
+    .map((w) => ({ w, now: watchLive.get(w.productId)?.lowestPrice, change: priceChange(w.savedPrice, watchLive.get(w.productId)?.lowestPrice) }))
+    .filter((x) => x.change && x.change.diff < 0)
+    .sort((a, b) => (a.change!.diff) - (b.change!.diff));
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
@@ -161,13 +196,6 @@ export default function HomeScreen({ navigation }: any) {
                 </TouchableOpacity>
               ))}
             </View>
-            <TouchableOpacity
-              style={styles.roundBtn}
-              onPress={() => navigation.navigate('Scan')}
-              accessibilityLabel={t('Scan an item')}
-            >
-              <Ionicons name="scan-outline" size={19} color={colors.white} />
-            </TouchableOpacity>
           </View>
 
           <TouchableOpacity style={styles.searchPill} activeOpacity={0.9} onPress={() => navigation.navigate('Search')}>
@@ -177,6 +205,14 @@ export default function HomeScreen({ navigation }: any) {
               <Ionicons name="arrow-forward" size={16} color={colors.white} />
             </View>
           </TouchableOpacity>
+
+          {/* Quick actions: the app's main jobs, one tap each */}
+          <View style={styles.quickRow}>
+            <QuickAction icon="basket" tint={colors.accentDark} label={t('Basic Basket')} onPress={() => navigation.navigate('BasicBasket')} />
+            <QuickAction icon="heart" tint={colors.discount} label={t('Price Watch')} badge={watchDrops.length || undefined} onPress={() => navigation.navigate('Watchlist')} />
+            <QuickAction icon="scan" tint={colors.info} label={t('Scan')} onPress={() => navigation.navigate('Scan')} />
+            <QuickAction icon="git-compare" tint={colors.primary} label={t('Compare Cart')} badge={cartCount || undefined} onPress={() => navigation.navigate(cartCount ? 'CartCompare' : 'Cart')} />
+          </View>
         </View>
 
         {/* ── Categories: card slider on a band continuing the header ── */}
@@ -189,6 +225,31 @@ export default function HomeScreen({ navigation }: any) {
 
         {/* ── Content sheet ── */}
         <View style={styles.sheet}>
+          {!howToDismissed && <HowTo onClose={() => setPref('howToDismissed', true)} />}
+
+          {watchDrops.length > 0 && (
+            <TouchableOpacity style={styles.watchAlert} activeOpacity={0.85} onPress={() => navigation.navigate('Watchlist')}>
+              <View style={styles.watchAlertHead}>
+                <View style={styles.watchAlertIcon}>
+                  <Ionicons name="trending-down" size={18} color={colors.white} />
+                </View>
+                <Text style={styles.watchAlertTitle}>
+                  {t(watchDrops.length === 1 ? '{n} watched item is cheaper now' : '{n} watched items are cheaper now', { n: watchDrops.length })}
+                </Text>
+                <Ionicons name="chevron-forward" size={18} color={colors.primary} />
+              </View>
+              {watchDrops.slice(0, 3).map(({ w, now, change }) => (
+                <View key={w.productId} style={styles.watchLine}>
+                  <Text style={styles.watchName} numberOfLines={1}>{prettyName(w.productName)}</Text>
+                  <Text style={styles.watchWas}>{rm(w.savedPrice)}</Text>
+                  <Ionicons name="arrow-forward" size={11} color={colors.textMuted} />
+                  <Text style={styles.watchNow}>{rm(now)}</Text>
+                  <Text style={styles.watchSave}>-RM{Math.abs(change!.diff).toFixed(2)}</Text>
+                </View>
+              ))}
+            </TouchableOpacity>
+          )}
+
           <SectionHead
             title={t("Shoppers' Daily Picks")}
             sub={origin ? t('Everyday items, cheapest within {km} km', { km: radiusKm }) : t('Everyday items at their cheapest')}
@@ -205,6 +266,27 @@ export default function HomeScreen({ navigation }: any) {
             ))}
             {products.length === 0 && <Text style={styles.empty}>{t('No products found.')}</Text>}
           </View>
+
+          {drops.length > 0 && (
+            <>
+              <SectionHead
+                title={t('Prices Down This Week')}
+                sub={t('Usual price across Malaysia vs a week ago')}
+                action={t('See All')}
+                onAction={() => navigation.navigate('PriceDrops')}
+              />
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.dropRow}>
+                {drops.map((d) => (
+                  <PriceDropCard
+                    key={d.product._id}
+                    drop={d}
+                    width={DROP_W}
+                    onPress={() => navigation.navigate('ProductDetail', { id: d.product._id })}
+                  />
+                ))}
+              </ScrollView>
+            </>
+          )}
 
           <SectionHead
             title={t('Stores Near You')}
@@ -238,7 +320,7 @@ export default function HomeScreen({ navigation }: any) {
             </View>
           )}
 
-          <Text style={styles.source}>{t('Prices: PriceCatcher, KPDN (data.gov.my)')}</Text>
+          <Text style={styles.source}>{t('Prices: KPDN (data.gov.my)')}</Text>
         </View>
       </ScrollView>
     </SafeAreaView>
@@ -263,6 +345,54 @@ function HeaderBackdrop() {
       <Circle cx="96%" cy="58%" r="78" fill="#FFFFFF" fillOpacity="0.06" />
       <Circle cx="70%" cy="30%" r="26" fill="#FFFFFF" fillOpacity="0.05" />
     </FillSvg>
+  );
+}
+
+function QuickAction({ icon, tint, label, badge, onPress }: { icon: any; tint: string; label: string; badge?: number; onPress: () => void }) {
+  return (
+    <TouchableOpacity style={styles.quick} onPress={onPress} activeOpacity={0.8} accessibilityRole="button" accessibilityLabel={label}>
+      <View style={styles.quickIcon}>
+        <Ionicons name={icon} size={22} color={tint} />
+        {!!badge && (
+          <View style={styles.quickBadge}>
+            <Text style={styles.quickBadgeText}>{badge > 99 ? '99+' : badge}</Text>
+          </View>
+        )}
+      </View>
+      <Text style={styles.quickLabel} numberOfLines={2}>{label}</Text>
+    </TouchableOpacity>
+  );
+}
+
+/** First-run guide: the three steps of using BijakBeli. Closable. */
+function HowTo({ onClose }: { onClose: () => void }) {
+  const t = useT();
+  const steps: [any, string, string][] = [
+    ['search', t('Find an item'), t('Search, browse a category or scan it')],
+    ['cart', t('Add to cart'), t('Build your shopping list')],
+    ['trophy', t('Compare stores'), t('See which store near you is cheapest for the whole list')],
+  ];
+  return (
+    <View style={styles.howTo}>
+      <View style={styles.howToHead}>
+        <Text style={styles.howToTitle}>{t('How BijakBeli works')}</Text>
+        <TouchableOpacity onPress={onClose} hitSlop={10} accessibilityLabel={t('Close')}>
+          <Ionicons name="close" size={20} color={colors.textMuted} />
+        </TouchableOpacity>
+      </View>
+      {steps.map(([icon, title, body], i) => (
+        <View key={title} style={styles.step}>
+          <View style={styles.stepNum}>
+            <Text style={styles.stepNumText}>{i + 1}</Text>
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.stepTitle}>{title}</Text>
+            <Text style={styles.stepBody}>{body}</Text>
+          </View>
+          <Ionicons name={icon} size={20} color={colors.primaryMid} />
+        </View>
+      ))}
+    </View>
   );
 }
 
@@ -401,6 +531,89 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+
+  // Quick actions (in the green header)
+  quickRow: { flexDirection: 'row', marginTop: spacing.md, gap: spacing.sm },
+  quick: { flex: 1, alignItems: 'center', gap: 6 },
+  quickIcon: {
+    width: 52,
+    height: 52,
+    borderRadius: 18,
+    backgroundColor: colors.white,
+    alignItems: 'center',
+    justifyContent: 'center',
+    ...shadow.sm,
+  },
+  quickLabel: { color: colors.white, fontSize: 11, fontWeight: '800', textAlign: 'center', lineHeight: 14 },
+  quickBadge: {
+    position: 'absolute',
+    top: -4,
+    right: -6,
+    minWidth: 19,
+    height: 19,
+    paddingHorizontal: 4,
+    borderRadius: radius.full,
+    backgroundColor: colors.accent,
+    borderWidth: 2,
+    borderColor: colors.white,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  quickBadgeText: { color: colors.white, fontSize: 9, fontWeight: '900' },
+
+  // How it works
+  howTo: {
+    marginHorizontal: spacing.lg,
+    marginTop: spacing.lg,
+    padding: spacing.lg,
+    borderRadius: radius.lg,
+    backgroundColor: colors.white,
+    gap: spacing.md,
+    ...shadow.sm,
+  },
+  howToHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  howToTitle: { fontSize: fontSize.md, fontWeight: '900', color: colors.text },
+  step: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  stepNum: {
+    width: 28,
+    height: 28,
+    borderRadius: radius.full,
+    backgroundColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  stepNumText: { color: colors.white, fontWeight: '900', fontSize: fontSize.sm },
+  stepTitle: { fontSize: fontSize.sm, fontWeight: '800', color: colors.text },
+  stepBody: { fontSize: fontSize.xs, color: colors.textSecondary, marginTop: 1 },
+
+  // Watched items that got cheaper
+  watchAlert: {
+    marginHorizontal: spacing.lg,
+    marginTop: spacing.lg,
+    padding: spacing.md,
+    borderRadius: radius.lg,
+    backgroundColor: colors.primaryLight,
+    borderWidth: 1.5,
+    borderColor: colors.primaryMid,
+    gap: 6,
+  },
+  watchAlertHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginBottom: 2 },
+  watchAlertIcon: {
+    width: 32,
+    height: 32,
+    borderRadius: radius.full,
+    backgroundColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  watchAlertTitle: { flex: 1, fontSize: fontSize.sm + 1, fontWeight: '900', color: colors.primaryDark },
+  watchLine: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingLeft: 40 },
+  watchName: { flex: 1, fontSize: fontSize.xs + 1, color: colors.text, fontWeight: '600' },
+  watchWas: { fontSize: fontSize.xs, color: colors.textMuted, textDecorationLine: 'line-through' },
+  watchNow: { fontSize: fontSize.xs + 1, color: colors.primary, fontWeight: '900' },
+  watchSave: { fontSize: 10, color: colors.white, fontWeight: '900', backgroundColor: colors.primary, borderRadius: radius.full, paddingHorizontal: 6, paddingVertical: 1, overflow: 'hidden' },
+
+  dropRow: { paddingHorizontal: spacing.lg, gap: spacing.md, paddingBottom: spacing.xs },
 
   // Content below the category slider
   sheet: {

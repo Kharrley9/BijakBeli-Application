@@ -53,6 +53,16 @@ export const productService = {
     origin?: Origin
   ) => api.get('/products', { params: withOrigin(params, origin) }),
 
+  /** Specific products (watchlist), priced like the catalogue list. */
+  byIds: (ids: string[], origin?: Origin) =>
+    api.get('/products', { params: withOrigin({ ids: ids.slice(0, 50).join(','), limit: 50 }, origin) }),
+
+  /** "Bakul Asas": ready-made basket of basic kitchen items, priced near the buyer. */
+  basicBasket: (origin?: Origin) => api.get('/products/basic-basket', { params: withOrigin({}, origin) }),
+
+  /** "Harga turun minggu ini": biggest falls in the national median price this week. */
+  priceDrops: (limit = 10) => api.get('/products/price-drops', { params: { limit } }),
+
   /** Full detail with "prices at nearby stores". */
   getDetail: (id: string, origin?: Origin) =>
     api.get(`/products/${id}`, { params: withOrigin({}, origin) }),

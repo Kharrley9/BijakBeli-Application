@@ -11,6 +11,10 @@ module.exports = {
   JWT_EXPIRE: process.env.JWT_EXPIRE || '30d',
   JWT_COOKIE_EXPIRE: parseInt(process.env.JWT_COOKIE_EXPIRE) || 30,
   CLIENT_URL: process.env.CLIENT_URL || 'http://localhost:5173',
+  // Google sign-in: the OAuth client ID of type 'Web application' from Google
+  // Cloud Console. The app passes the same ID as webClientId; ID tokens must be
+  // issued for it. Not a secret.
+  GOOGLE_WEB_CLIENT_ID: process.env.GOOGLE_WEB_CLIENT_ID || '',
 
   // Travel-distance comparison
   AVG_DRIVE_SPEED_KMH: parseFloat(process.env.AVG_DRIVE_SPEED_KMH) || 35,

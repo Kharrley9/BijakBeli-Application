@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 export type DistanceUnit = 'km' | 'mi';
@@ -16,6 +17,10 @@ interface Prefs {
   vehicle: Vehicle;
   /** Only stores within this many km are listed and compared. */
   radiusKm: number;
+  /** Shopping budget in RM for the cart (null = none set). */
+  budget: number | null;
+  /** The "how BijakBeli works" card on Home was closed. */
+  howToDismissed: boolean;
 }
 
 const DEFAULTS: Prefs = {
@@ -23,6 +28,8 @@ const DEFAULTS: Prefs = {
   language: 'ms',
   vehicle: 'car',
   radiusKm: 10,
+  budget: null,
+  howToDismissed: false,
 };
 
 // Listeners for radius changes, so open screens can reload when it changes.
@@ -49,6 +56,8 @@ export async function loadPrefs(): Promise<Prefs> {
   } finally {
     loaded = true;
   }
+  // Screens may have rendered with the defaults before the saved values arrived
+  listeners.forEach((fn) => fn());
   return cache;
 }
 
@@ -68,4 +77,14 @@ export async function setPref<K extends keyof Prefs>(key: K, value: Prefs[K]) {
 
 export function isPrefsLoaded() {
   return loaded;
+}
+
+/** One preference as React state, updated when it changes anywhere in the app. */
+export function usePref<K extends keyof Prefs>(key: K): Prefs[K] {
+  const [value, setValue] = useState<Prefs[K]>(cache[key]);
+  useEffect(() => {
+    setValue(cache[key]);
+    return onPrefsChange(() => setValue(cache[key]));
+  }, [key]);
+  return value;
 }

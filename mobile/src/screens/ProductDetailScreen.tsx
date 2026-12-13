@@ -24,6 +24,7 @@ import NonHalalBadge from '../components/NonHalalBadge';
 import AddToCartButton from '../components/AddToCartButton';
 import ProductImage from '../components/ProductImage';
 import CartHeaderButton from '../components/CartHeaderButton';
+import WatchButton from '../components/WatchButton';
 import { OutsideRadiusNotice, useRadiusKm } from '../components/RadiusChips';
 import { imageSource } from '../utils/imageSource';
 import { prettyName, prettyUnit, storeCountLabel } from '../utils/format';
@@ -140,6 +141,7 @@ export default function ProductDetailScreen({ route, navigation }: any) {
             {brand && <BrandAvatar brandName={brand} size={20} style={{ marginRight: spacing.xs }} />}
             <Text style={styles.sub}>{[brand, product.unit && t('per {unit}', { unit: prettyUnit(product.unit) })].filter(Boolean).join(' · ')}</Text>
           </View>
+          <WatchButton product={product as any} price={data.lowestPrice} style={{ marginTop: spacing.sm }} />
 
           <View style={styles.priceBox}>
             <View style={{ flex: 1 }}>
@@ -236,7 +238,7 @@ export default function ProductDetailScreen({ route, navigation }: any) {
         />
 
         <Text style={styles.source}>
-          {t('Prices: PriceCatcher, KPDN (data.gov.my)')}
+          {t('Prices: KPDN (data.gov.my)')}
           {data.dataAsOf ? `, ${t('as of {date}', { date: new Date(data.dataAsOf).toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short', year: 'numeric' }) })}` : ''}
           . {t('Prices may differ in store.')}
         </Text>

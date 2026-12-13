@@ -18,6 +18,7 @@ import { cartService } from '../services/dataService';
 import { openInGoogleMaps } from '../services/locationService';
 import { BasketComparison, BasketItemInfo, StoreBasket } from '../types';
 import AppHeader from '../components/AppHeader';
+import { shareShoppingList } from '../utils/shareList';
 import OriginToggle from '../components/OriginToggle';
 import RadiusChips, { useRadiusKm, widerRadius } from '../components/RadiusChips';
 import EmptyState from '../components/EmptyState';
@@ -106,7 +107,7 @@ export default function CartCompareScreen({ navigation }: any) {
 
   return (
     <View style={styles.safe}>
-      <AppHeader title={t('Compare Cart')} />
+      <AppHeader title={t('Compare Cart')} rightIcon="share-social-outline" onRightPress={() => shareShoppingList(items, data)} />
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
         {/* What is being compared */}
         <View style={styles.card}>
@@ -288,7 +289,7 @@ export default function CartCompareScreen({ navigation }: any) {
               />
               <Note
                 icon="information-circle-outline"
-                text={`${t('Prices: PriceCatcher, KPDN (data.gov.my)')}${
+                text={`${t('Prices: KPDN (data.gov.my)')}${
                   data.dataAsOf
                     ? `, ${t('latest {date}', { date: new Date(data.dataAsOf).toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short', year: 'numeric' }) })}`
                     : ''

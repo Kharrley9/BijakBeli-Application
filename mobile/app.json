@@ -59,7 +59,8 @@
           "photosPermission": "BijakBeli lets admins pick a product photo from the gallery.",
           "cameraPermission": "BijakBeli uses the camera to scan items and, for admins, to take product photos."
         }
-      ]
+      ],
+      "./plugins/withReleaseSigning"
     ]
   }
 }

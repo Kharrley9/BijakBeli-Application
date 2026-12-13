@@ -2,12 +2,15 @@ import React, { createContext, useContext, useState, useEffect, ReactNode } from
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { User } from '../types';
 import { authService } from '../services/authService';
+import { googleIdToken, googleSignOut } from '../services/googleAuth';
 
 interface AuthContextData {
   user: User | null;
   loading: boolean;
   signIn: (data: Record<string, string>) => Promise<void>;
   signUp: (data: Record<string, string>) => Promise<void>;
+  /** Opens Google sign-in; resolves false if the user closed it. */
+  signInWithGoogle: () => Promise<boolean>;
   signOut: () => Promise<void>;
   bypassLogin: () => void;
   refreshUser: () => Promise<void>;
@@ -72,7 +75,20 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     }
   }
 
+  async function signInWithGoogle() {
+    const idToken = await googleIdToken();
+    if (!idToken) return false;
+    const res = await authService.google(idToken);
+    const payload = (res as any).data || res;
+    if (payload.token) {
+      await AsyncStorage.setItem('token', payload.token);
+      setUser(payload.user);
+    }
+    return true;
+  }
+
   async function signOut() {
+    googleSignOut();
     await AsyncStorage.removeItem('token');
     setUser(null);
   }
@@ -93,7 +109,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   }
 
   return (
-    <AuthContext.Provider value={{ user, loading, signIn, signUp, signOut, bypassLogin, refreshUser }}>
+    <AuthContext.Provider value={{ user, loading, signIn, signUp, signInWithGoogle, signOut, bypassLogin, refreshUser }}>
       {children}
     </AuthContext.Provider>
   );

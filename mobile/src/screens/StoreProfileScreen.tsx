@@ -271,7 +271,7 @@ export default function StoreProfileScreen({ route, navigation }: any) {
             ))}
           </>
         )}
-        <Text style={styles.source}>{t('Prices: PriceCatcher, KPDN (data.gov.my)')}</Text>
+        <Text style={styles.source}>{t('Prices: KPDN (data.gov.my)')}</Text>
       </ScrollView>
     </View>
   );

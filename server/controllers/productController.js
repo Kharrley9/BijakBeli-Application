@@ -30,12 +30,29 @@ exports.getProduct = async (req, res, next) => {
   } catch (error) { next(error); }
 };
 
+// GET /api/products/basic-basket — ready-made basket of basic kitchen items, priced
+exports.basicBasket = async (req, res, next) => {
+  try {
+    const data = await catalogService.basicBasket(originFrom(req.query), parseRadiusKm(req.query.radiusKm));
+    res.status(200).json({ success: true, data });
+  } catch (error) { next(error); }
+};
+
+// GET /api/products/price-drops — biggest falls in the national median this week
+exports.priceDrops = async (req, res, next) => {
+  try {
+    const limit = Math.min(30, Math.max(1, parseInt(req.query.limit, 10) || 10));
+    const data = await catalogService.priceDrops(limit);
+    res.status(200).json({ success: true, data });
+  } catch (error) { next(error); }
+};
+
 // GET /api/products — catalogue list with cheapest price / cheapest & nearest store
 exports.getAllProducts = async (req, res, next) => {
   try {
-    const { page, limit, sort, q, categoryId, brandId, group } = req.query;
+    const { page, limit, sort, q, categoryId, brandId, group, ids } = req.query;
     const result = await catalogService.listProducts(
-      { categoryId, brandId, q, group },
+      { categoryId, brandId, q, group, ids },
       { page, limit, sort },
       originFrom(req.query),
       parseRadiusKm(req.query.radiusKm)

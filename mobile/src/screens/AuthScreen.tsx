@@ -209,7 +209,7 @@ function AnimatedField({
 
 // ── Main Screen ───────────────────────────────────────────────────────────
 export default function AuthScreen() {
-  const { signIn, signUp } = useAuth();
+  const { signIn, signUp, signInWithGoogle } = useAuth();
   const t = useT();
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [fullName, setFullName] = useState('');
@@ -217,6 +217,7 @@ export default function AuthScreen() {
   const [password, setPassword] = useState('');
   const [showPw, setShowPw]     = useState(false);
   const [busy, setBusy]         = useState(false);
+  const [googleBusy, setGoogleBusy] = useState(false);
 
   // ── Entrance anims ──────────────────────────────────────────────────────
   const headerAnim  = useRef(new Animated.Value(0)).current;
@@ -261,6 +262,17 @@ export default function AuthScreen() {
 
   const onPressIn  = () => Animated.spring(btnScale, { toValue: 0.95, useNativeDriver: true }).start();
   const onPressOut = () => Animated.spring(btnScale, { toValue: 1,    useNativeDriver: true }).start();
+
+  const google = async () => {
+    setGoogleBusy(true);
+    try {
+      await signInWithGoogle();
+    } catch (e: any) {
+      Alert.alert(t('Login failed'), e?.message || t('Please try again.'));
+    } finally {
+      setGoogleBusy(false);
+    }
+  };
 
   const submit = async () => {
     if (!email.trim() || !password) {
@@ -429,20 +441,21 @@ export default function AuthScreen() {
                 },
               ]}
             >
-              {[
-                { icon: 'logo-google',   label: 'Google'   },
-                { icon: 'logo-facebook', label: 'Facebook' },
-              ].map(({ icon, label }) => (
-                <TouchableOpacity
-                  key={icon}
-                  style={styles.socialBtn}
-                  onPress={() => Alert.alert(t('Coming soon'), t('{name} sign-in is not enabled yet.', { name: label }))}
-                  activeOpacity={0.7}
-                >
-                  <Ionicons name={icon as any} size={20} color={C.text} />
-                  <Text style={styles.socialLabel}>{label}</Text>
-                </TouchableOpacity>
-              ))}
+              <TouchableOpacity
+                style={[styles.socialBtn, googleBusy && { opacity: 0.6 }]}
+                onPress={google}
+                disabled={googleBusy || busy}
+                activeOpacity={0.7}
+              >
+                {googleBusy ? (
+                  <ActivityIndicator color={C.text} />
+                ) : (
+                  <>
+                    <Ionicons name="logo-google" size={20} color={C.text} />
+                    <Text style={styles.socialLabel}>{t('Continue with Google')}</Text>
+                  </>
+                )}
+              </TouchableOpacity>
             </Animated.View>
           </Animated.View>
 

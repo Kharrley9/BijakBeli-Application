@@ -9,6 +9,8 @@ router.post('/scan/link', protect, ctrl.linkBarcode);
 router.post('/recognize', protect, ctrl.recognizePhoto);
 router.get('/recognize/quota', protect, ctrl.photoScanQuota);
 router.get('/qr-labels', ctrl.qrLabels);
+router.get('/basic-basket', ctrl.basicBasket);
+router.get('/price-drops', ctrl.priceDrops);
 router.get('/', ctrl.getAllProducts);
 router.get('/:id', ctrl.getProduct);
 router.post('/', protect, authorize('admin'), ctrl.createProduct);

@@ -207,7 +207,7 @@ export default function AdminProductEditScreen({ route, navigation }: any) {
         </View>
 
         <Text style={styles.priceNote}>
-          <Ionicons name="lock-closed" size={11} color={colors.textMuted} /> {t('Prices come from PriceCatcher (KPDN) and cannot be edited.')}
+          <Ionicons name="lock-closed" size={11} color={colors.textMuted} /> {t('Prices come from KPDN and cannot be edited.')}
         </Text>
       </ScrollView>
 

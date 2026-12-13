@@ -28,6 +28,9 @@ services:
         sync: false
       - key: GEMINI_API_KEY
         sync: false
+      # Google sign-in: the Web OAuth client ID (same as the app's)
+      - key: GOOGLE_WEB_CLIENT_ID
+        sync: false
       # The import runs on GitHub Actions; a second copy here would only use RAM.
       - key: PRICE_IMPORT_ENABLED
         value: "false"

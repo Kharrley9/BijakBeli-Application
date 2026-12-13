@@ -77,3 +77,10 @@ export const ONBOARDING_SLIDES = [
     icon: 'pricetag-outline',
   },
 ];
+
+/**
+ * Google sign-in: the OAuth client ID of type "Web application" from Google Cloud
+ * Console (not a secret). Set EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID in mobile/.env; the
+ * server checks tokens against the same ID (GOOGLE_WEB_CLIENT_ID).
+ */
+export const GOOGLE_WEB_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID || '';

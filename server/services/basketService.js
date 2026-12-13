@@ -240,7 +240,7 @@ async function compareBasket(rawItems, origin = null, vehicle = 'car', radiusKm 
           cheapestItemsSubtotal: cheapestItems ? cheapestItems.subtotal : null,
         }
       : null,
-    deliveryFees: { available: false, note: 'Stores publish no delivery fees in PriceCatcher data; prices are in-store.' },
+    deliveryFees: { available: false, note: 'Stores publish no delivery fees in the KPDN price data; prices are in-store.' },
   };
 }
 

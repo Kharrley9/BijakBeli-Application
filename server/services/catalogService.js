@@ -34,7 +34,7 @@ function spreadCategories(items, cap) {
  */
 class CatalogService {
   /**
-   * @param {object} f  filters: { categoryId, group, q, brandId }
+   * @param {object} f  filters: { categoryId, group, q, brandId, ids }
    * @param {object} opts { page, limit, sort }  sort: 'price_asc' | 'nearest' | '-createdAt' | 'daily'
    * @param {{lat:number,lng:number}|null} origin
    * @param {number} [radiusKm] with an origin, only stores this close count, and
@@ -49,6 +49,14 @@ class CatalogService {
     // A PriceCatcher item group ("BARANGAN KERING"), i.e. all its categories
     if (f.group) query.itemGroup = f.group;
     if (f.brandId) query.brandId = f.brandId;
+    // Specific products (the buyer's watchlist, the basic basket)
+    if (f.ids) {
+      const list = (Array.isArray(f.ids) ? f.ids : String(f.ids).split(','))
+        .map((x) => String(x).trim())
+        .filter((x) => /^[a-f0-9]{24}$/i.test(x))
+        .slice(0, 50);
+      query._id = { $in: list };
+    }
     if (f.q) {
       query.$or = [
         { productName: { $regex: f.q, $options: 'i' } },
@@ -244,5 +252,108 @@ class CatalogService {
     };
   }
 }
+
+/**
+ * "Bakul Asas": a ready-made basket of basic kitchen items that almost every
+ * store prices (PriceCatcher item codes). One tap adds them all to the cart.
+ */
+const BASIC_BASKET = [
+  2066, // Beras putih Cap Faiza Emas 10kg
+  1601, // Minyak masak tulen Cap Buruh 2kg
+  1589, // Gula putih kasar 1kg
+  1110, // Telur ayam gred B (30 biji)
+  917,  // Tepung gandum Cap Sauh 1kg
+  1,    // Ayam bersih standard 1kg
+  2045, // Ikan selayang/sardin 1kg
+  129,  // Bawang besar holland 1kg
+  1442, // Bawang kecil merah (India) 1kg
+  1564, // Bawang putih (China) 1kg
+  1605, // Garam halus
+  214,  // Kicap lemak manis Cap Kipas Udang
+  1151, // Santan kelapa Ayam Brand
+  180,  // Teh Boh (100 uncang)
+];
+
+CatalogService.prototype.basicBasket = async function basicBasket(origin = null, radiusKm) {
+  const products = await Product.find({ itemCode: { $in: BASIC_BASKET }, status: 'active' })
+    .select('_id')
+    .lean();
+  const order = new Map(BASIC_BASKET.map((c, i) => [c, i]));
+  const ids = products.map((p) => String(p._id));
+  const { products: priced } = await this.listProducts({ ids }, { limit: 50 }, origin, radiusKm);
+  priced.sort((a, b) => (order.get(a.itemCode) ?? 99) - (order.get(b.itemCode) ?? 99));
+  return {
+    products: priced,
+    // Basket items no store (within the radius) prices right now
+    unavailable: ids.length - priced.length,
+  };
+};
+
+// ── "Harga turun minggu ini": biggest falls in the national median ─────────────
+const DROP_MIN_PCT = 3;
+// Observations needed on both days, so a median from a couple of stores can't swing it
+const DROP_MIN_COUNT = 5;
+let dropsCache = { key: null, data: null };
+
+function addDays(iso, n) {
+  const d = new Date(`${iso}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+}
+
+/**
+ * Items whose median price across Malaysia (PriceCatcher daily summaries) is
+ * lower now than about a week earlier. Fresh items are priced daily and the rest
+ * about weekly, so each item compares its latest day with its latest day at
+ * least 6 days before that.
+ */
+CatalogService.prototype.priceDrops = async function priceDrops(limit = 10) {
+  const PriceDaily = require('../models/PriceDaily');
+  const latest = await PriceDaily.findOne().sort({ date: -1 }).select('date').lean();
+  if (!latest) return { drops: [], asOf: null };
+  const key = latest.date;
+  if (dropsCache.key !== key) {
+    const rows = await PriceDaily.find({ date: { $gte: addDays(key, -24) } })
+      .select('productId date median count')
+      .sort({ date: -1 })
+      .lean();
+    const byProduct = new Map();
+    for (const r of rows) {
+      if (!r.median || (r.count || 0) < DROP_MIN_COUNT) continue;
+      const k = String(r.productId);
+      if (!byProduct.has(k)) byProduct.set(k, []);
+      byProduct.get(k).push(r); // newest first
+    }
+    const found = [];
+    for (const [id, list] of byProduct) {
+      const now = list[0];
+      // Too old to call it "this week"
+      if (now.date < addDays(key, -8)) continue;
+      const before = list.find((r) => r.date <= addDays(now.date, -6) && r.date >= addDays(now.date, -16));
+      if (!before) continue;
+      const pct = ((before.median - now.median) / before.median) * 100;
+      if (pct >= DROP_MIN_PCT) {
+        found.push({ id, was: before.median, now: now.median, dropPct: Math.round(pct), since: before.date, date: now.date });
+      }
+    }
+    found.sort((a, b) => b.dropPct - a.dropPct);
+    const products = await Product.find({ _id: { $in: found.map((f) => f.id) }, status: 'active' })
+      .select('productName unit image imageLabel nonHalal itemGroup')
+      .lean();
+    const pmap = new Map(products.map((p) => [String(p._id), p]));
+    const drops = found
+      .filter((f) => pmap.has(f.id))
+      .map((f) => ({
+        product: pmap.get(f.id),
+        was: Math.round(f.was * 100) / 100,
+        now: Math.round(f.now * 100) / 100,
+        dropPct: f.dropPct,
+        since: f.since,
+        date: f.date,
+      }));
+    dropsCache = { key, data: drops };
+  }
+  return { drops: dropsCache.data.slice(0, limit), asOf: key };
+};
 
 module.exports = new CatalogService();

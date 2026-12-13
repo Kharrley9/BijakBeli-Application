@@ -23,6 +23,8 @@ import ProductImage from '../components/ProductImage';
 import { imageSource } from '../utils/imageSource';
 import { prettyName, prettyUnit } from '../utils/format';
 import { useT } from '../i18n';
+import BudgetCard from '../components/BudgetCard';
+import { shareShoppingList } from '../utils/shareList';
 
 /**
  * The cart: products picked from any category or store. Shows, live, where each
@@ -61,6 +63,12 @@ export default function CartScreen({ navigation }: any) {
 
   const info = useMemo(() => new Map((preview?.items || []).map((i) => [i.productId, i])), [preview]);
   const units = items.reduce((n, i) => n + i.quantity, 0);
+  // For the budget: the best store's items total, else each item at its cheapest
+  const mixedEstimate = (preview?.items || []).reduce(
+    (n, i) => (i.cheapestPrice != null ? n + i.cheapestPrice * i.quantity : n),
+    0
+  );
+  const estimate = preview?.best ? preview.best.subtotal : preview && mixedEstimate > 0 ? mixedEstimate : null;
 
   const confirmClear = () =>
     Alert.alert(t('Clear cart'), t('Remove all items from your cart?'), [
@@ -79,6 +87,17 @@ export default function CartScreen({ navigation }: any) {
               : t('Pick items from any category or store')}
           </Text>
         </View>
+        {items.length > 0 && (
+          <TouchableOpacity
+            onPress={() => shareShoppingList(items, preview)}
+            style={styles.shareBtn}
+            hitSlop={8}
+            accessibilityLabel={t('Share list')}
+          >
+            <Ionicons name="share-social-outline" size={15} color={colors.primary} />
+            <Text style={styles.shareText}>{t('Share')}</Text>
+          </TouchableOpacity>
+        )}
         {items.length > 0 && (
           <TouchableOpacity onPress={confirmClear} style={styles.clearBtn} hitSlop={8}>
             <Ionicons name="trash-outline" size={15} color={colors.discount} />
@@ -102,6 +121,16 @@ export default function CartScreen({ navigation }: any) {
             <Ionicons name="search" size={18} color={colors.white} />
             <Text style={commonStyles.primaryButtonText}>{t('Find items')}</Text>
           </TouchableOpacity>
+          <TouchableOpacity style={styles.basketCta} onPress={() => navigation.navigate('BasicBasket')} activeOpacity={0.85}>
+            <View style={styles.basketIcon}>
+              <Ionicons name="basket" size={20} color={colors.white} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.basketTitle}>{t('Start with the Basic Basket')}</Text>
+              <Text style={styles.basketSub}>{t('Rice, oil, sugar, eggs and more in one tap')}</Text>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color={colors.accentDark} />
+          </TouchableOpacity>
         </EmptyState>
       ) : (
         <FlatList
@@ -109,6 +138,8 @@ export default function CartScreen({ navigation }: any) {
           keyExtractor={(i) => i.productId}
           contentContainerStyle={styles.list}
           ListHeaderComponent={
+            <>
+            <BudgetCard estimate={estimate} checking={checking} mixed={!preview?.best} />
             <Teaser
               preview={preview}
               checking={checking}
@@ -116,6 +147,7 @@ export default function CartScreen({ navigation }: any) {
               radiusKm={radiusKm}
               onPress={() => navigation.navigate('CartCompare')}
             />
+            </>
           }
           renderItem={({ item }) => (
             <CartRow
@@ -302,6 +334,38 @@ const styles = StyleSheet.create({
   },
   title: { fontSize: fontSize.xl, fontWeight: '900', color: colors.text },
   subtitle: { fontSize: fontSize.xs + 1, color: colors.textSecondary, marginTop: 1 },
+  shareBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: spacing.sm + 2,
+    paddingVertical: 6,
+    borderRadius: radius.full,
+    backgroundColor: colors.primaryLight,
+    marginRight: spacing.sm,
+  },
+  shareText: { fontSize: fontSize.xs, fontWeight: '800', color: colors.primary },
+  basketCta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    marginTop: spacing.xl,
+    marginHorizontal: spacing.lg,
+    padding: spacing.md,
+    borderRadius: radius.lg,
+    backgroundColor: colors.accentLight,
+    alignSelf: 'stretch',
+  },
+  basketIcon: {
+    width: 42,
+    height: 42,
+    borderRadius: radius.full,
+    backgroundColor: colors.accent,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  basketTitle: { fontSize: fontSize.sm, fontWeight: '900', color: colors.text },
+  basketSub: { fontSize: fontSize.xs, color: colors.accentDark, marginTop: 1 },
   clearBtn: {
     flexDirection: 'row',
     alignItems: 'center',

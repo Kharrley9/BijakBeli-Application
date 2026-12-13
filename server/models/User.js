@@ -24,6 +24,13 @@ const userSchema = new mongoose.Schema(
       minlength: [6, 'Password must be at least 6 characters'],
       select: false,
     },
+    // Google account id ("sub") for users who sign in with Google. Such accounts
+    // get a random password they never use.
+    googleId: {
+      type: String,
+      unique: true,
+      sparse: true,
+    },
     phone: {
       type: String,
       maxlength: [20, 'Phone number cannot be more than 20 characters'],
