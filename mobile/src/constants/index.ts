@@ -10,9 +10,9 @@ import { Platform } from 'react-native';
 // ======================================================
 const LOCAL_IP = '192.168.0.54';
 
-// The API hosted on Render (render.yaml). If Render gave the service another name,
+// The API hosted on Vercel (server/vercel.json). If Vercel gave the project another URL,
 // set EXPO_PUBLIC_API_URL in mobile/.env instead of editing this.
-const CLOUD_API_URL = 'https://bijakbeli-api.onrender.com/api';
+const CLOUD_API_URL = 'https://bijakbeli-api.vercel.app/api';
 
 /**
  * In development, the PC the phone loaded the app from (Metro's address), so the

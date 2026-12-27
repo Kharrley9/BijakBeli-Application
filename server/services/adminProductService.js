@@ -12,7 +12,11 @@ const PHOTO_ID = /^\/photos\/u\/([a-f0-9]{24})$/;
 const PHOTO_SIZE = 600;
 const MAX_UPLOAD_BYTES = 8 * 1024 * 1024;
 
-/** Re-run the photo-label script in the background: a restored photo may be shared again. */
+/**
+ * Re-run the photo-label script in the background: a restored photo may be shared again.
+ * shortcut: on Vercel the instance can be frozen after the reply, cutting this run short;
+ * if labels look stale, run `node scripts/setProductLabels.js` from server/ on the PC.
+ */
 function relabel() {
   const child = spawn(process.execPath, [path.join(__dirname, '..', 'scripts', 'setProductLabels.js')], {
     cwd: path.join(__dirname, '..'),

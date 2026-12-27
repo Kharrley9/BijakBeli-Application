@@ -27,7 +27,7 @@
 | Backend | Node.js, Express.js (routes → controllers → services → repositories → models) |
 | Database | MongoDB (Atlas), Mongoose |
 | Auth | JWT + bcrypt, roles `customer` / `admin` |
-| Hosting | Render (API), GitHub Actions (daily price import) |
+| Hosting | Vercel (API, `server/vercel.json`), GitHub Actions (daily price import) |
 | Data | PriceCatcher open data, OpenStreetMap (Nominatim, tiles), Wikimedia Commons photos, Google Gemini |
 
 ## Project Structure
@@ -35,7 +35,6 @@
 ```
 bijakbeli/
 ├── .github/workflows/     # daily PriceCatcher import (GitHub Actions)
-├── render.yaml            # Render deployment of the API
 ├── mobile/                # React Native (Expo) app
 │   ├── App.tsx, index.ts
 │   ├── assets/            # icons, logo, splash
@@ -87,7 +86,7 @@ npm install
 npx expo run:android      # custom dev build (see mobile/AGENTS.md)
 ```
 
-`EXPO_PUBLIC_API_URL` points the app at another API (release builds use the Render URL).
+`EXPO_PUBLIC_API_URL` points the app at another API (release builds use the Vercel URL).
 
 ## Scripts (run from `server/`)
 

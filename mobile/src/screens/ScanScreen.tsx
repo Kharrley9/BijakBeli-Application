@@ -119,7 +119,8 @@ export default function ScanScreen({ navigation }: any) {
     setError(null);
     setResult(null);
     try {
-      const pic = await camera.current.takePictureAsync({ quality: 0.6, base64: true });
+      // quality 0.5 keeps the photo under the 4.5 MB request limit of the Vercel API
+      const pic = await camera.current.takePictureAsync({ quality: 0.5, base64: true });
       if (!pic?.base64) throw new Error(t('Could not take the photo. Please try again.'));
       const res: any = await productService.recognizePhoto(pic.base64);
       const data = res?.data;

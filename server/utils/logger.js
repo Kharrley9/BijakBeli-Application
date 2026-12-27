@@ -9,19 +9,21 @@ const logger = winston.createLogger({
     winston.format.json()
   ),
   defaultMeta: { service: 'bijakbeli-api' },
-  transports: [
-    new winston.transports.File({
-      filename: path.join(__dirname, '..', 'logs', 'error.log'),
-      level: 'error',
-    }),
-    new winston.transports.File({
-      filename: path.join(__dirname, '..', 'logs', 'combined.log'),
-    }),
-  ],
+  // Vercel's disk is read-only, so log files are only written when running on a PC
+  transports: process.env.VERCEL
+    ? []
+    : [
+        new winston.transports.File({
+          filename: path.join(__dirname, '..', 'logs', 'error.log'),
+          level: 'error',
+        }),
+        new winston.transports.File({
+          filename: path.join(__dirname, '..', 'logs', 'combined.log'),
+        }),
+      ],
 });
 
-// Console too in production: hosts like Render show stdout as the service log
-// (their disk is wiped on restart, so the log files above don't last there).
+// Console too in production: hosts like Vercel show stdout as the service log.
 logger.add(
   new winston.transports.Console({
     format:

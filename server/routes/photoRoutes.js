@@ -1,6 +1,7 @@
 const express = require('express');
 const crypto = require('crypto');
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const logger = require('../utils/logger');
 
@@ -36,7 +37,10 @@ router.get('/u/:id', async (req, res, next) => {
 
 const ALLOWED =/^https:\/\/(upload|thumb)\.wikimedia\.org\/wikipedia\/commons\//;
 const USER_AGENT = 'BijakBeli/1.0 (PSM student project; grocery price comparison app)';
-const CACHE_DIR = path.join(__dirname, '..', 'cache', 'photos');
+// Vercel can only write to the temp folder (it lasts while the instance lives)
+const CACHE_DIR = process.env.VERCEL
+  ? path.join(os.tmpdir(), 'photos')
+  : path.join(__dirname, '..', 'cache', 'photos');
 const MAX_BYTES = 5 * 1024 * 1024;
 
 router.get('/', async (req, res, next) => {

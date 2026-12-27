@@ -64,7 +64,7 @@ export default function AdminProductEditScreen({ route, navigation }: any) {
       mediaTypes: ['images'],
       allowsEditing: true,
       aspect: [1, 1],
-      quality: 0.7,
+      quality: 0.6, // keeps the upload under the 4.5 MB request limit of the Vercel API
       base64: true,
     };
     const r = from === 'camera' ? await ImagePicker.launchCameraAsync(opts) : await ImagePicker.launchImageLibraryAsync(opts);

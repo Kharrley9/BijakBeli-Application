@@ -71,12 +71,14 @@ app.get('/api/health', (req, res) => {
 // Error handler
 app.use(errorHandler);
 
-// Start server
+// Start server (on Vercel, api/index.js hands requests to the exported app instead)
 const PORT = config.PORT;
-app.listen(PORT, () => {
-  logger.info(`BijakBeli Server running in ${config.NODE_ENV} mode on port ${PORT}`);
-  // Daily KPDN PriceCatcher refresh (not when this file is only required, e.g. by tests)
-  if (require.main === module) priceImportScheduler.start();
-});
+if (!process.env.VERCEL) {
+  app.listen(PORT, () => {
+    logger.info(`BijakBeli Server running in ${config.NODE_ENV} mode on port ${PORT}`);
+    // Daily KPDN PriceCatcher refresh (not when this file is only required, e.g. by tests)
+    if (require.main === module) priceImportScheduler.start();
+  });
+}
 
 module.exports = app;
